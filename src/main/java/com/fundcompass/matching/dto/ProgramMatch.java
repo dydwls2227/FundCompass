@@ -1,5 +1,6 @@
 package com.fundcompass.matching.dto;
 
+import com.fundcompass.matching.domain.CheckItem;
 import com.fundcompass.matching.domain.ConditionResult;
 import com.fundcompass.matching.domain.EligibilityVerdict;
 import com.fundcompass.matching.domain.MatchResult;
@@ -19,6 +20,7 @@ import java.util.List;
  * @param eligibleFrom  F10 — 시간이 지나면 신청 가능해지는 시점. 아니면 {@code null}
  * @param actionable    사용자가 입력해서 해소할 수 있는 미상. "매출을 입력하면 정확해집니다"
  * @param judgedCount   판정에 실제로 쓰인 조건 수(0~6). 근거가 얼마나 충실한지
+ * @param checkItems    신청 전 직접 확인할 기타 자격요건. 판정에 영향을 주지 않는다
  */
 public record ProgramMatch(
         Long programId,
@@ -32,7 +34,8 @@ public record ProgramMatch(
         int judgedCount,
         List<ConditionResult> conditions,
         List<ConditionResult> actionable,
-        LocalDate eligibleFrom
+        LocalDate eligibleFrom,
+        List<CheckItem> checkItems
 ) {
 
     public static ProgramMatch of(Program program, MatchResult result, LocalDate asOf) {
@@ -48,7 +51,8 @@ public record ProgramMatch(
                 result.judgedCount(),
                 result.conditions(),
                 result.actionable(),
-                result.eligibleFrom().orElse(null));
+                result.eligibleFrom().orElse(null),
+                result.checkItems());
     }
 
     /** 마감까지 남은 일수. 기한이 없으면 {@code null} — 상시모집이거나 공고에 기한이 없다 */

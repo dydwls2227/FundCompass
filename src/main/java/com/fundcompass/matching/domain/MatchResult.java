@@ -14,8 +14,14 @@ import java.util.Optional;
 public record MatchResult(
         Long programId,
         EligibilityVerdict verdict,
-        List<ConditionResult> conditions
+        List<ConditionResult> conditions,
+        List<CheckItem> checkItems
 ) {
+
+    /** 기타 요건이 없는 경우(v5 이전 행 등) */
+    public static MatchResult of(Long programId, List<ConditionResult> conditions) {
+        return of(programId, conditions, List.of());
+    }
 
     /**
      * 조건별 결과에서 판정을 도출한다. 기획서 §4 로직 그대로다.
@@ -23,7 +29,11 @@ public record MatchResult(
      * <p>순서가 중요하다. 위반을 먼저 보는 이유는, 근거가 있는 판정이 없는 판정보다
      * 강하기 때문이다 — 미상이 남아 있어도 명확한 위반이 하나 있으면 부적격이다.
      */
-    public static MatchResult of(Long programId, List<ConditionResult> conditions) {
+    /**
+     * {@code checkItems}는 판정에 관여하지 않는다 — 아래 로직은 {@code conditions}만 본다.
+     */
+    public static MatchResult of(Long programId, List<ConditionResult> conditions,
+                                 List<CheckItem> checkItems) {
         boolean hasViolation = conditions.stream()
                 .anyMatch(c -> c.verdict() == ConditionVerdict.VIOLATED);
         // NOT_STATED는 제약 없음으로 보므로 적격을 막지 않는다. 이 구분이 없으면
@@ -41,7 +51,8 @@ public record MatchResult(
         } else {
             verdict = EligibilityVerdict.ELIGIBLE;
         }
-        return new MatchResult(programId, verdict, conditions);
+        return new MatchResult(programId, verdict, conditions,
+                checkItems == null ? List.of() : List.copyOf(checkItems));
     }
 
     public List<ConditionResult> satisfied() {

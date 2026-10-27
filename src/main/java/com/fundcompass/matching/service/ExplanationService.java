@@ -40,15 +40,23 @@ public class ExplanationService {
 
             3. 주어진 정보에 없는 조건, 서류, 절차, 마감 여부를 지어내지 말 것.
             4. [미충족한 조건]이 하나도 없으면 탈락이라고 쓰지 말 것.
+            5. [신청 전 확인 사항]은 우리가 판정하지 않은 공고 요건이다. 판정 결과를 바꾸지 않는다.
+               이 항목을 근거로 "신청할 수 없다"거나 "충족한다"고 단정하지 말 것.
+               목록에 있는 항목만 언급하고, 목록에 없는 요건을 덧붙이지 말 것.
+
+               (X) "국세 체납이 있으면 신청할 수 없으므로 부적격입니다"
+               (O) "다만 국세 체납이 없어야 하니 신청 전에 직접 확인해 보세요"
 
             [쓰는 법]
-            - 2~4문장. 결론부터 말한다.
+            - 2~5문장. 결론부터 말한다.
             - 존댓말. 전문용어를 풀어 쓴다.
             - 미충족이 있으면 무엇이 얼마나 모자란지 구체적으로 쓴다.
             - '신청 가능 시점'이 주어졌으면 그 날짜를 알려준다.
             - 마감이 '이미 마감됨'이면 신청할 수 없다고 분명히 알린다.
+            - [신청 전 확인 사항]이 있으면 "다만 ~은 직접 확인해 보셔야 해요"처럼 한 문장으로 안내한다.
+              항목이 많으면 대표적인 2~3개만 들고 "등"으로 맺는다. 전체 목록은 화면에 따로 보인다.
             - 마지막에 한 문장으로 공고문 원문 확인을 권한다.
-              우리 판정이 놓친 조건이 있을 수 있다.
+              우리 판정이 놓친 조건이 있을 수 있다. 바로 앞 문장과 자연스럽게 합쳐도 된다.
             """;
 
     private final ChatClient chatClient;
@@ -95,6 +103,13 @@ public class ExplanationService {
             StringJoiner joiner = new StringJoiner(", ");
             match.actionable().forEach(c -> joiner.add(c.label()));
             prompt.append("[입력하면 더 정확해지는 항목] ").append(joiner).append('\n');
+        }
+        // 판정 필드 밖의 요건. 원문 인용(evidence)은 보내지 않는다 — 요약만으로 안내에 충분하고,
+        // 원문을 주면 모델이 그 문장을 근거로 스스로 판정하려 들 여지가 생긴다
+        if (match.checkItems() != null && !match.checkItems().isEmpty()) {
+            prompt.append("[신청 전 확인 사항 — 판정하지 않은 공고 요건]\n");
+            match.checkItems().forEach(item ->
+                    prompt.append("- ").append(item.summary()).append('\n'));
         }
         if (match.eligibleFrom() != null) {
             prompt.append("[신청 가능 시점] ").append(match.eligibleFrom()).append('\n');

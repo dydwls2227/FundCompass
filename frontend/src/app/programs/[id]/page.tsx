@@ -63,6 +63,7 @@ export default function ProgramDetail() {
   const notStated = match.conditions.filter(
     (c) => c.verdict === "UNKNOWN" && !actionable.includes(c),
   );
+  const checkItems = match.checkItems ?? [];
 
   return (
     <Page>
@@ -137,6 +138,35 @@ export default function ProgramDetail() {
           </details>
         )}
       </section>
+
+      {checkItems.length > 0 && (
+        <section className="mt-5 rounded-2xl border border-border bg-surface p-5">
+          <h2 className="text-sm font-semibold text-ink">신청 전 확인 사항</h2>
+          <p className="mt-0.5 text-xs text-ink-faint">
+            자동으로 판정하지 않은 공고 요건입니다. 해당하는지 직접 확인해 주세요.
+          </p>
+          <ul className="mt-1">
+            {checkItems.map((item, i) => (
+              <li key={i} className="flex gap-3 border-b border-border py-3 last:border-0">
+                <span aria-hidden className="mt-0.5 w-4 shrink-0 text-center font-semibold text-warn">!</span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-ink">{item.summary}</p>
+                  {item.evidence && (
+                    <details className="mt-1.5">
+                      <summary className="cursor-pointer text-xs text-ink-faint hover:text-ink-soft">
+                        공고문 근거 보기
+                      </summary>
+                      <blockquote className="mt-1.5 border-l-2 border-border pl-3 text-xs leading-relaxed whitespace-pre-line text-ink-soft">
+                        {item.evidence}
+                      </blockquote>
+                    </details>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {match.detailUrl && (
         <a

@@ -1,5 +1,6 @@
 package com.fundcompass.matching.service;
 
+import com.fundcompass.matching.domain.CheckItem;
 import com.fundcompass.matching.domain.ConditionResult;
 import com.fundcompass.matching.domain.EligibilityVerdict;
 import com.fundcompass.matching.dto.ProgramMatch;
@@ -23,13 +24,15 @@ class ExplanationServiceTest {
 
     private ProgramMatch match() {
         return new ProgramMatch(955L, "대전 인쇄소공인 컨설팅", "대전광역시", "https://example",
-                LocalDate.of(2026, 9, 30), 43, EligibilityVerdict.INELIGIBLE, 3,
+                LocalDate.of(2026, 9, 30), 43, false, EligibilityVerdict.INELIGIBLE, 3,
                 List.of(
                         ConditionResult.satisfied("regions", "지역", "대전광역시", "대전광역시 동구", "ㅇ 대전 동구"),
                         ConditionResult.violated("employeeCount", "고용", "10명 미만", "12명", "상시근로자 10명 미만"),
                         ConditionResult.unknown("annualRevenue", "매출",
                                 com.fundcompass.matching.domain.UnknownReason.NOT_STATED, null, null, null)),
-                List.of(), null);
+                List.of(), null,
+                List.of(new CheckItem("국세·지방세 체납이 없을 것",
+                        "※ 국세 및 지방세 체납 기업은 신청 불가")));
     }
 
     @Test
@@ -46,6 +49,16 @@ class ExplanationServiceTest {
         assertThat(prompt).doesNotContain("매출");
         // 원문 근거는 설명에 필요 없다. 화면이 이미 보여준다
         assertThat(prompt).doesNotContain("상시근로자 10명 미만");
+    }
+
+    @Test
+    @DisplayName("신청 전 확인 사항은 요약만 보내고 원문 인용은 보내지 않는다")
+    void 확인_사항() {
+        String prompt = service.buildPrompt(match());
+
+        assertThat(prompt).contains("[신청 전 확인 사항", "국세·지방세 체납이 없을 것");
+        // 원문을 주면 모델이 그 문장으로 스스로 판정하려 든다
+        assertThat(prompt).doesNotContain("체납 기업은 신청 불가");
     }
 
     @Test

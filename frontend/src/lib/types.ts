@@ -26,6 +26,12 @@ export interface ConditionResult {
   eligibleFrom: string | null;
 }
 
+/** 판정하지 않은 기타 자격요건. 원문 대조를 통과한 것만 내려온다 */
+export interface CheckItem {
+  summary: string;
+  evidence: string | null;
+}
+
 export interface ProgramMatch {
   programId: number;
   name: string;
@@ -39,6 +45,8 @@ export interface ProgramMatch {
   conditions: ConditionResult[];
   actionable: ConditionResult[];
   eligibleFrom: string | null;
+  /** 이전 버전 서버 응답에는 없을 수 있다 */
+  checkItems?: CheckItem[];
 }
 
 export interface MatchResponse {

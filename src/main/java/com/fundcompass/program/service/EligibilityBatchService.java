@@ -80,13 +80,19 @@ public class EligibilityBatchService {
                 if (!unverified.isEmpty()) {
                     log.warn("근거 미확인 - F4 판정에서 제외 (programId={}): {}", programId, unverified);
                 }
+                List<Integer> unverifiedOthers =
+                        EligibilityVerification.untrustedOtherIndexes(result, source);
+                if (!unverifiedOthers.isEmpty()) {
+                    log.warn("근거 미확인 - 기타 요건 노출 제외 (programId={}): {}",
+                            programId, unverifiedOthers);
+                }
 
                 // 이전 실패로 행이 남아 있을 수 있다. 공고당 1행이라 insert하면 유니크 제약 위반이다
                 eligibilityRepository.save(eligibilityRepository.findByProgramId(programId)
                         .map(row -> row.markSucceeded(json, version,
-                                modelId, promptChars, elapsed, unverified))
+                                modelId, promptChars, elapsed, unverified, unverifiedOthers))
                         .orElseGet(() -> ProgramEligibility.succeeded(programId, json, version,
-                                modelId, promptChars, elapsed, unverified)));
+                                modelId, promptChars, elapsed, unverified, unverifiedOthers)));
                 extracted++;
             } catch (Exception e) {
                 String quotaCause = quotaCauseOf(e);

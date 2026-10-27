@@ -1,6 +1,7 @@
 package com.fundcompass.matching.service;
 
 import com.fundcompass.matching.domain.BusinessProfile;
+import com.fundcompass.matching.domain.CheckItem;
 import com.fundcompass.matching.domain.ConditionResult;
 import com.fundcompass.matching.domain.MatchResult;
 import com.fundcompass.matching.domain.RevenueBand;
@@ -48,7 +49,28 @@ public class EligibilityMatcher {
         results.add(industry(e.industries(), profile, untrusted));
         results.add(businessType(e.businessTypes(), profile, untrusted));
 
-        return MatchResult.of(row.getProgramId(), results);
+        return MatchResult.of(row.getProgramId(), results,
+                checkItems(e, row.unverifiedOtherIndexSet()));
+    }
+
+    // ── 신청 전 확인 사항 (판정하지 않음) ──────────────────────────────────
+
+    /**
+     * 판정 필드 밖의 자격요건을 체크리스트로 옮긴다. <b>판정 로직을 거치지 않는다.</b>
+     * 근거 대조에 실패한 항목은 버린다 — 원문에 없는 요건을 안내하면 안 된다.
+     */
+    private List<CheckItem> checkItems(EligibilityExtraction e, Set<Integer> untrustedIndexes) {
+        List<EligibilityExtraction.OtherRequirement> others = e.otherRequirementsOrEmpty();
+        List<CheckItem> items = new ArrayList<>();
+        for (int i = 0; i < others.size(); i++) {
+            EligibilityExtraction.OtherRequirement other = others.get(i);
+            if (untrustedIndexes.contains(i) || other == null
+                    || other.summary() == null || other.summary().isBlank()) {
+                continue;
+            }
+            items.add(new CheckItem(other.summary().trim(), other.evidence()));
+        }
+        return items;
     }
 
     // ── 업력 ─────────────────────────────────────────────────────────────

@@ -9,7 +9,10 @@ import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Entity
 @Table(
@@ -64,6 +67,10 @@ public class ProgramEligibility {
     @Column(name = "unverified_fields", length = 200)
     private String unverifiedFields;
 
+    /** evidence 대조에 실패한 otherRequirements 항목 위치(쉼표 구분). 없으면 null */
+    @Column(name = "unverified_other_indexes", length = 100)
+    private String unverifiedOtherIndexes;
+
     @Column(name = "extracted_at")
     private LocalDateTime extractedAt;
 
@@ -79,7 +86,8 @@ public class ProgramEligibility {
     public static ProgramEligibility succeeded(Long programId, String extractionJson,
                                                String promptVersion, String modelId,
                                                int promptChars, long elapsedMs,
-                                               List<String> unverifiedFields) {
+                                               List<String> unverifiedFields,
+                                               List<Integer> unverifiedOtherIndexes) {
         return ProgramEligibility.builder()
                 .programId(programId)
                 .status(ExtractionStatus.EXTRACTED)
@@ -90,6 +98,7 @@ public class ProgramEligibility {
                 .elapsedMs((int) elapsedMs)
                 .attempts(1)
                 .unverifiedFields(join(unverifiedFields))
+                .unverifiedOtherIndexes(joinIndexes(unverifiedOtherIndexes))
                 .extractedAt(LocalDateTime.now())
                 .build();
     }
@@ -115,7 +124,8 @@ public class ProgramEligibility {
      */
     public ProgramEligibility markSucceeded(String extractionJson, String promptVersion,
                                             String modelId, int promptChars, long elapsedMs,
-                                            List<String> unverifiedFields) {
+                                            List<String> unverifiedFields,
+                                            List<Integer> unverifiedOtherIndexes) {
         this.status = ExtractionStatus.EXTRACTED;
         this.extraction = extractionJson;
         this.promptVersion = promptVersion;
@@ -124,6 +134,7 @@ public class ProgramEligibility {
         this.elapsedMs = (int) elapsedMs;
         this.errorMessage = null;              // 성공했으므로 이전 실패 사유는 지운다
         this.unverifiedFields = join(unverifiedFields);
+        this.unverifiedOtherIndexes = joinIndexes(unverifiedOtherIndexes);
         this.extractedAt = LocalDateTime.now();
         this.attempts = this.attempts + 1;
         return this;
@@ -153,6 +164,30 @@ public class ProgramEligibility {
     public ProgramEligibility reverified(List<String> unverifiedFields) {
         this.unverifiedFields = join(unverifiedFields);
         return this;
+    }
+
+    /** 판정 필드와 기타 요건의 검증 결과를 함께 다시 반영한다 */
+    public ProgramEligibility reverified(List<String> unverifiedFields,
+                                         List<Integer> unverifiedOtherIndexes) {
+        this.unverifiedFields = join(unverifiedFields);
+        this.unverifiedOtherIndexes = joinIndexes(unverifiedOtherIndexes);
+        return this;
+    }
+
+    private static String joinIndexes(List<Integer> indexes) {
+        return indexes == null || indexes.isEmpty() ? null
+                : indexes.stream().map(String::valueOf).collect(Collectors.joining(","));
+    }
+
+    /** 노출하면 안 되는 otherRequirements 항목의 위치 */
+    public Set<Integer> unverifiedOtherIndexSet() {
+        if (unverifiedOtherIndexes == null || unverifiedOtherIndexes.isBlank()) {
+            return Set.of();
+        }
+        return Arrays.stream(unverifiedOtherIndexes.split(","))
+                .map(String::trim)
+                .map(Integer::valueOf)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     private static String join(List<String> fields) {
