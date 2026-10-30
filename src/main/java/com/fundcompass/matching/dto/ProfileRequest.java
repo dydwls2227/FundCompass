@@ -29,6 +29,8 @@ import java.time.LocalDate;
  * @param city          시군구
  * @param industryName  업종명. 현재 판정에 쓰이지 않는다 (KSIC 미구현)
  * @param businessType  사업자 유형. {@code 소상공인}, {@code 중소기업}, {@code 예비창업자} …
+ * @param needs         F6 — 필요한 자금을 자유롭게 쓴 문장. <b>판정에 쓰이지 않는다</b>
+ *                      ({@link #toProfile()}에 들어가지 않는다). 결과 순서에만 쓰인다
  */
 public record ProfileRequest(
 
@@ -51,7 +53,10 @@ public record ProfileRequest(
         String industryName,
 
         @Size(max = 40, message = "사업자 유형이 너무 깁니다")
-        String businessType
+        String businessType,
+
+        @Size(max = 200, message = "필요한 자금은 200자 이내로 입력해 주세요")
+        String needs
 ) {
 
     public BusinessProfile toProfile() {

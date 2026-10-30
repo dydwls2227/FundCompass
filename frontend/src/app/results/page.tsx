@@ -84,6 +84,12 @@ export default function Results() {
 
       <p className="mb-4 text-sm text-ink-soft">{TAB_NOTE[tab]}</p>
 
+      {data?.rankedByNeeds && profile?.needs && (
+        <p className="mb-4 rounded-lg bg-brand-soft px-4 py-2.5 text-sm text-brand">
+          “{profile.needs}”와 관련 높은 순으로 정렬했습니다
+        </p>
+      )}
+
       {loading && <SkeletonList />}
 
       {error && (

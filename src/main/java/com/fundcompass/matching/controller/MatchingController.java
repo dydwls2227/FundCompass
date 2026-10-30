@@ -40,6 +40,6 @@ public class MatchingController {
                                @RequestParam(required = false) EligibilityVerdict verdict,
                                @RequestParam(defaultValue = "" + DEFAULT_LIMIT) int limit) {
         return matchingService.match(
-                request.toProfile(), verdict, Math.clamp(limit, 1, MAX_LIMIT));
+                request.toProfile(), request.needs(), verdict, Math.clamp(limit, 1, MAX_LIMIT));
     }
 }

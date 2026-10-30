@@ -56,6 +56,15 @@ fundcompass:
     model: ${GEMINI_EXPLAIN_MODEL:gemini-2.5-flash}
     max-output-tokens: 1024
 
+  # F6 니즈 랭킹 — 판정과 무관하게 적격·확인필요 공고의 순서만 정한다.
+  # 공고 임베딩(공개 문서)은 추출용 키, 니즈 문장(사용자 데이터)은 설명용 키를 쓴다.
+  # query-api-key 가 비어 있으면 랭킹 없이 마감 임박순으로 동작한다.
+  embedding:
+    model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+    dimensions: 768 # V8 마이그레이션 vector(768) 과 같아야 한다
+    document-api-key: ${GEMINI_API_KEY:}
+    query-api-key: ${GEMINI_EXPLAIN_API_KEY:}
+
   scheduler:
     program-sync:
       enabled: ${PROGRAM_SYNC_ENABLED:false} # 배포에서 환경변수로만

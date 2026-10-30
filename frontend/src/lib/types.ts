@@ -47,6 +47,8 @@ export interface ProgramMatch {
   eligibleFrom: string | null;
   /** 이전 버전 서버 응답에는 없을 수 있다 */
   checkItems?: CheckItem[];
+  /** 니즈 문장과의 유사도(0~1). 순서에만 쓰이고 판정과 무관하다 */
+  relevance?: number | null;
 }
 
 export interface MatchResponse {
@@ -55,6 +57,8 @@ export interface MatchResponse {
   items: ProgramMatch[];
   totalMatched: number;
   excludedClosed: number;
+  /** true면 items가 니즈 유사도순이다 */
+  rankedByNeeds?: boolean;
 }
 
 export interface ExplanationResponse {
@@ -72,4 +76,6 @@ export interface Profile {
   city?: string | null;
   industryName?: string | null;
   businessType?: string | null;
+  /** 필요한 자금을 자유롭게 쓴 문장. 판정에는 쓰이지 않고 결과 순서에만 쓰인다 */
+  needs?: string | null;
 }

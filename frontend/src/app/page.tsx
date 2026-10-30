@@ -94,6 +94,17 @@ export default function Onboarding() {
           </Field>
         </div>
 
+        <Field label="어떤 자금이 필요하세요?" hint="받을 수 있는 공고 중 관련 높은 순으로 보여드립니다. 판정에는 영향을 주지 않습니다">
+          <textarea
+            rows={2}
+            maxLength={200}
+            className={`${inputClass} resize-none`}
+            placeholder="예) 카페 인테리어 리모델링 자금, 온라인 판로 개척"
+            value={form.needs ?? ""}
+            onChange={(e) => set("needs", e.target.value || null)}
+          />
+        </Field>
+
         <button
           type="button"
           onClick={() => setMore((v) => !v)}

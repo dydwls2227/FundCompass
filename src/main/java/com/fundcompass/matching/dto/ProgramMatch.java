@@ -21,6 +21,8 @@ import java.util.List;
  * @param actionable    사용자가 입력해서 해소할 수 있는 미상. "매출을 입력하면 정확해집니다"
  * @param judgedCount   판정에 실제로 쓰인 조건 수(0~6). 근거가 얼마나 충실한지
  * @param checkItems    신청 전 직접 확인할 기타 자격요건. 판정에 영향을 주지 않는다
+ * @param relevance     F6 — 니즈 문장과의 코사인 유사도. 니즈가 없거나 랭킹을 못 했으면 {@code null}.
+ *                      순서에만 쓰이고 판정에는 영향을 주지 않는다
  */
 public record ProgramMatch(
         Long programId,
@@ -35,7 +37,8 @@ public record ProgramMatch(
         List<ConditionResult> conditions,
         List<ConditionResult> actionable,
         LocalDate eligibleFrom,
-        List<CheckItem> checkItems
+        List<CheckItem> checkItems,
+        Double relevance
 ) {
 
     public static ProgramMatch of(Program program, MatchResult result, LocalDate asOf) {
@@ -52,7 +55,15 @@ public record ProgramMatch(
                 result.conditions(),
                 result.actionable(),
                 result.eligibleFrom().orElse(null),
-                result.checkItems());
+                result.checkItems(),
+                null);
+    }
+
+    /** 랭킹 결과를 붙인 사본. 판정 관련 필드는 그대로다 */
+    public ProgramMatch withRelevance(Double relevance) {
+        return new ProgramMatch(programId, name, institution, detailUrl, applyEndDate, daysLeft,
+                closed, verdict, judgedCount, conditions, actionable, eligibleFrom, checkItems,
+                relevance);
     }
 
     /** 마감까지 남은 일수. 기한이 없으면 {@code null} — 상시모집이거나 공고에 기한이 없다 */
