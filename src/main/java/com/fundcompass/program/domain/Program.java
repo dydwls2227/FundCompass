@@ -1,6 +1,8 @@
 package com.fundcompass.program.domain;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -13,7 +15,7 @@ import java.time.LocalDateTime;
 @Table(
         name = "program",
         uniqueConstraints = @UniqueConstraint(name =
-        "uk_program_pblanc_id", columnNames = "pblanc_id"),
+        "uk_program_source", columnNames = {"source", "source_id"}),
         indexes = {
                 @Index(name="idx_program_apply_end_date",
                 columnList = "apply_end_date"),
@@ -31,8 +33,13 @@ public class Program {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "pblanc_id",nullable = false,length = 50)
-    private String pblancId;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private ProgramSource source;
+
+    /** 출처가 매긴 공고 ID. 출처가 다르면 같은 값이 나올 수 있다 */
+    @Column(name = "source_id", nullable = false, length = 50)
+    private String sourceId;
 
     @Column(nullable = false, length = 500)
     private String name;
@@ -99,6 +106,19 @@ public class Program {
     @Column(name = "source_updated_at")
     private LocalDateTime sourceUpdatedAt;
 
+    /** 출처 원본의 해시. 수정일시를 주지 않는 출처의 변경을 알아채는 데 쓴다 */
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "content_hash", length = 64)
+    private String contentHash;
+
+    /** 출처 목록에서 마지막으로 확인한 시각 */
+    @Column(name = "last_seen_at")
+    private LocalDateTime lastSeenAt;
+
+    /** 출처 목록에서 사라진 시각. 판정과 상담에서 제외한다 */
+    @Column(name = "withdrawn_at")
+    private LocalDateTime withdrawnAt;
+
     @CreatedDate
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
@@ -106,6 +126,22 @@ public class Program {
     @LastModifiedDate
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    /** 목록에서 확인했다. 내렸던 공고가 다시 올라왔으면 되살린다 */
+    public void markSeen(String contentHash, LocalDateTime at) {
+        this.contentHash = contentHash;
+        this.lastSeenAt = at;
+        this.withdrawnAt = null;
+    }
+
+    public void markWithdrawn(LocalDateTime at) {
+        this.withdrawnAt = at;
+    }
+
+    /** 확실히 지난 것만 마감으로 본다. 기한이 없는 공고는 상시일 수 있다 */
+    public boolean isClosed(LocalDate asOf) {
+        return withdrawnAt != null || (applyEndDate != null && applyEndDate.isBefore(asOf));
+    }
 
     public boolean needsUpdateFrom(Program source){
         if(this.sourceUpdatedAt == null || source.sourceUpdatedAt == null){

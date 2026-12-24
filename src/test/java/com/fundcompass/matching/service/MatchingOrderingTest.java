@@ -18,7 +18,8 @@ class MatchingOrderingTest {
     private ProgramMatch match(long id, EligibilityVerdict verdict, Integer daysLeft, Double relevance) {
         return new ProgramMatch(id, "공고" + id, null, null,
                 daysLeft == null ? null : LocalDate.now().plusDays(daysLeft), daysLeft, false,
-                verdict, 3, List.of(), List.of(), null, List.of(), relevance);
+                verdict, 3, List.of(), List.of(), null, List.of(), relevance,
+                null, null, null);
     }
 
     @Test

@@ -4,9 +4,13 @@ import com.fundcompass.matching.domain.CheckItem;
 import com.fundcompass.matching.domain.ConditionResult;
 import com.fundcompass.matching.domain.EligibilityVerdict;
 import com.fundcompass.matching.domain.MatchResult;
+import com.fundcompass.program.domain.ExtractionMethod;
 import com.fundcompass.program.domain.Program;
+import com.fundcompass.program.domain.ProgramEligibility;
+import com.fundcompass.program.domain.ProgramSource;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
@@ -23,6 +27,9 @@ import java.util.List;
  * @param checkItems    신청 전 직접 확인할 기타 자격요건. 판정에 영향을 주지 않는다
  * @param relevance     F6 — 니즈 문장과의 코사인 유사도. 니즈가 없거나 랭킹을 못 했으면 {@code null}.
  *                      순서에만 쓰이고 판정에는 영향을 주지 않는다
+ * @param source        공고를 받아온 곳
+ * @param lastVerifiedAt 출처에서 마지막으로 확인한 시각
+ * @param method        조건을 얻은 방법. 공고문 인용과 출처 등록 정보를 화면에서 구분한다
  */
 public record ProgramMatch(
         Long programId,
@@ -38,10 +45,13 @@ public record ProgramMatch(
         List<ConditionResult> actionable,
         LocalDate eligibleFrom,
         List<CheckItem> checkItems,
-        Double relevance
+        Double relevance,
+        ProgramSource source,
+        LocalDateTime lastVerifiedAt,
+        ExtractionMethod method
 ) {
 
-    public static ProgramMatch of(Program program, MatchResult result, LocalDate asOf) {
+    public static ProgramMatch of(Program program, ProgramEligibility row, MatchResult result, LocalDate asOf) {
         return new ProgramMatch(
                 program.getId(),
                 program.getName(),
@@ -49,21 +59,24 @@ public record ProgramMatch(
                 program.getDetailUrl(),
                 program.getApplyEndDate(),
                 daysLeft(program.getApplyEndDate(), asOf),
-                program.getApplyEndDate() != null && program.getApplyEndDate().isBefore(asOf),
+                program.isClosed(asOf),
                 result.verdict(),
                 result.judgedCount(),
                 result.conditions(),
                 result.actionable(),
                 result.eligibleFrom().orElse(null),
                 result.checkItems(),
-                null);
+                null,
+                program.getSource(),
+                program.getLastSeenAt() != null ? program.getLastSeenAt() : program.getUpdatedAt(),
+                row.getMethod());
     }
 
     /** 랭킹 결과를 붙인 사본. 판정 관련 필드는 그대로다 */
     public ProgramMatch withRelevance(Double relevance) {
         return new ProgramMatch(programId, name, institution, detailUrl, applyEndDate, daysLeft,
                 closed, verdict, judgedCount, conditions, actionable, eligibleFrom, checkItems,
-                relevance);
+                relevance, source, lastVerifiedAt, method);
     }
 
     /** 마감까지 남은 일수. 기한이 없으면 {@code null} — 상시모집이거나 공고에 기한이 없다 */

@@ -56,6 +56,8 @@ public class RegionNormalizer {
         PROVINCE,
         /** 시군구 단위. "경기도 용인시"처럼 시도가 함께 적혀 있으면 그 시도도 담는다 */
         CITY,
+        /** 시도의 일부 시군구인데 어디인지 모른다. 다른 시도 사용자에게만 불일치라고 말할 수 있다 */
+        PARTIAL_PROVINCE,
         /** 해석 실패. 판정하지 않는다 */
         UNRESOLVED
     }
@@ -74,6 +76,8 @@ public class RegionNormalizer {
                     .collect(java.util.stream.Collectors.toUnmodifiableSet()),
             "전남광주통합특별시", Set.of("광주광역시", "전라남도"));
 
+    private static final String PARTIAL_SUFFIX = "일부시군구";
+
     public Region normalize(String raw) {
         if (raw == null || raw.isBlank()) {
             return new Region(Kind.UNRESOLVED, null, Set.of());
@@ -86,6 +90,12 @@ public class RegionNormalizer {
         Set<String> group = PROVINCE_GROUPS.get(text);
         if (group != null) {
             return new Region(Kind.PROVINCE, text, group);
+        }
+        if (text.endsWith(PARTIAL_SUFFIX)) {
+            Region whole = normalize(text.substring(0, text.length() - PARTIAL_SUFFIX.length()));
+            return whole.kind() == Kind.PROVINCE
+                    ? new Region(Kind.PARTIAL_PROVINCE, text, whole.provinces())
+                    : new Region(Kind.UNRESOLVED, text, Set.of());
         }
         String province = provinceOf(text);
         if (province != null) {

@@ -8,6 +8,7 @@ import com.fundcompass.matching.domain.MatchResult;
 import com.fundcompass.matching.domain.RevenueBand;
 import com.fundcompass.matching.domain.UnknownReason;
 import com.fundcompass.program.domain.ConditionStatus;
+import com.fundcompass.program.domain.ExtractionMethod;
 import com.fundcompass.program.domain.ProgramEligibility;
 import com.fundcompass.program.infra.dto.EligibilityExtraction;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +48,9 @@ public class EligibilityMatcher {
     /** 업력 상한을 넘어도 받아 준다는 문구 */
     private static final Pattern AGE_EXCEPTION = Pattern.compile("초과하여도|초과해도|예외|신산업");
 
+    private static final Set<UnknownReason> UNSTATED =
+            Set.of(UnknownReason.NOT_STATED, UnknownReason.NOT_EXTRACTED);
+
     private final ObjectMapper objectMapper;
     private final RegionNormalizer regionNormalizer;
     private final BusinessTypeTaxonomy businessTypeTaxonomy;
@@ -70,8 +74,25 @@ public class EligibilityMatcher {
         results.add(industry(e.industries(), profile, untrusted));
         results.add(type);
 
+        if (row.getMethod() == ExtractionMethod.API_FIELD) {
+            results.replaceAll(result -> fromApiField(result, row.invalidFieldList()));
+        }
         return MatchResult.of(row.getProgramId(), results,
                 checkItems(e, row.unverifiedOtherIndexSet()));
+    }
+
+    /**
+     * 출처 API가 주지 않는 조건은 "공고에 없음"이 아니다. 본문에 글로 적혀 있을 수 있으므로
+     * 적격을 막고 원문 확인을 안내한다. 값이 비정상인 필드도 같다.
+     */
+    private ConditionResult fromApiField(ConditionResult result, List<String> invalidFields) {
+        if (result.verdict() != ConditionVerdict.UNKNOWN || !UNSTATED.contains(result.unknownReason())) {
+            return result;
+        }
+        return ConditionResult.unknown(result.field(), result.label(),
+                invalidFields.contains(result.field())
+                        ? UnknownReason.SOURCE_INVALID : UnknownReason.NOT_EXTRACTED,
+                null, null, null);
     }
 
     // ── 신청 전 확인 사항 (판정하지 않음) ──────────────────────────────────
@@ -369,6 +390,11 @@ public class EligibilityMatcher {
                         }
                         case PROFILE_IS_WIDER -> undecided = UnknownReason.PROFILE_MISSING;
                         case DIFFERENT -> { }
+                    }
+                }
+                case PARTIAL_PROVINCE -> {
+                    if (myProvince == null || r.provinces().contains(myProvince)) {
+                        undecided = UnknownReason.NOT_NORMALIZABLE;
                     }
                 }
                 // 해석 못 한 지역이 남아 있으면 나머지가 다 달라도 "대상이 아니다"라고 할 수 없다

@@ -71,6 +71,20 @@ public class ProgramEligibility {
     @Column(name = "unverified_other_indexes", length = 100)
     private String unverifiedOtherIndexes;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private ExtractionMethod method = ExtractionMethod.LLM_DOCUMENT;
+
+    /** 추출에 넣은 글의 해시. 다르면 공고가 바뀐 것이다 */
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "input_hash", length = 64)
+    private String inputHash;
+
+    /** 출처 값이 비정상인 필드(쉼표 구분) */
+    @Column(name = "invalid_fields", length = 200)
+    private String invalidFields;
+
     /** 원문에 나이 문구가 있는가. {@code null}이면 아직 훑지 않았다. 나이를 추출한 행에서는 쓰지 않는다 */
     @Column(name = "age_mentioned")
     private Boolean ageMentioned;
@@ -142,6 +156,35 @@ public class ProgramEligibility {
         this.extractedAt = LocalDateTime.now();
         this.attempts = this.attempts + 1;
         return this;
+    }
+
+    /** 출처 API 필드로 만든 조건. 모델을 거치지 않는다 */
+    public static ProgramEligibility fromApiFields(Long programId, String extractionJson,
+                                                   String version, List<String> invalidFields) {
+        return ProgramEligibility.builder().programId(programId).attempts(0).build()
+                .replaceWithApiFields(extractionJson, version, invalidFields);
+    }
+
+    public ProgramEligibility replaceWithApiFields(String extractionJson, String version,
+                                                   List<String> invalidFields) {
+        this.status = ExtractionStatus.EXTRACTED;
+        this.method = ExtractionMethod.API_FIELD;
+        this.extraction = extractionJson;
+        this.promptVersion = version;
+        this.modelId = "none";
+        this.invalidFields = join(invalidFields);
+        this.extractedAt = LocalDateTime.now();
+        return this;
+    }
+
+    public ProgramEligibility withInputHash(String inputHash) {
+        this.inputHash = inputHash;
+        return this;
+    }
+
+    public List<String> invalidFieldList() {
+        return invalidFields == null || invalidFields.isBlank()
+                ? List.of() : List.of(invalidFields.split(","));
     }
 
     /** 이미 있는 행을 실패로 갱신하고 시도 횟수를 올린다 */

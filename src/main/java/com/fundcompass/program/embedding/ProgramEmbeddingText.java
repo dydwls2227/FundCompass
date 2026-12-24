@@ -1,12 +1,9 @@
 package com.fundcompass.program.embedding;
 
+import com.fundcompass.common.Sha256;
 import com.fundcompass.program.domain.Program;
 import org.springframework.web.util.HtmlUtils;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.regex.Pattern;
 
 /**
@@ -43,14 +40,7 @@ public final class ProgramEmbeddingText {
      * (추출의 PROMPT_VERSION과 같은 이유).
      */
     public static String hash(String text, String model, int dimensions) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] bytes = digest.digest((model + "|" + dimensions + "|" + text)
-                    .getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(bytes);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        return Sha256.hex(model + "|" + dimensions + "|" + text);
     }
 
     private static void line(StringBuilder sb, String label, String value) {

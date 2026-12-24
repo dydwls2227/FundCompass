@@ -1,5 +1,6 @@
 package com.fundcompass.program.service;
 
+import com.fundcompass.common.Sha256;
 import com.fundcompass.program.domain.ExtractionStatus;
 import com.fundcompass.program.domain.Program;
 import com.fundcompass.program.domain.ProgramDocument;
@@ -14,11 +15,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.LocalDate;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -52,8 +53,12 @@ public class EligibilityBatchService {
 
 
     public BatchResult extractPending(int limit) {
+        return extract(findTargets(), limit);
+    }
+
+    /** 지정한 공고를 순서대로 추출한다. 이미 성공한 공고도 다시 뽑는다 */
+    public BatchResult extract(List<Long> targets, int limit) {
         String version = EligibilityExtractor.PROMPT_VERSION;
-        List<Long> targets = findTargets();
         int total = targets.size();
         int extracted = 0, failed = 0;
         boolean quotaExceeded = false;
@@ -92,7 +97,8 @@ public class EligibilityBatchService {
                         .map(row -> row.markSucceeded(json, version,
                                 modelId, promptChars, elapsed, unverified, unverifiedOthers))
                         .orElseGet(() -> ProgramEligibility.succeeded(programId, json, version,
-                                modelId, promptChars, elapsed, unverified, unverifiedOthers)));
+                                modelId, promptChars, elapsed, unverified, unverifiedOthers))
+                        .withInputHash(inputHash(source)));
                 extracted++;
             } catch (Exception e) {
                 String quotaCause = quotaCauseOf(e);
@@ -107,9 +113,10 @@ public class EligibilityBatchService {
                 failed++;
                 log.warn("추출 실패 (programId={}): {}", programId, e.getMessage());
                 try {
+                    // 다시 뽑다가 실패했다고 멀쩡한 이전 결과까지 버리지 않는다
                     eligibilityRepository.save(eligibilityRepository.findByProgramId(programId)
-                            .map(row -> row.markFailed(
-                                    e.getMessage(), version, modelId, promptChars))
+                            .map(row -> row.getStatus() == ExtractionStatus.EXTRACTED ? row
+                                    : row.markFailed(e.getMessage(), version, modelId, promptChars))
                             .orElseGet(() -> ProgramEligibility.failed(
                                     programId, e.getMessage(), version, modelId, promptChars)));
                 } catch (Exception ignored) {
@@ -125,16 +132,34 @@ public class EligibilityBatchService {
         return result;
     }
 
+    /** 접수 중이면서 아직 안 뽑았거나 다시 뽑아야 하는 공고. API를 부르지 않는다 */
     List<Long> findTargets() {
-        Set<Long> done = new HashSet<>(eligibilityRepository.findSettledProgramIds(
-                ExtractionStatus.EXTRACTED, MAX_ATTEMPTS));
+        Map<Long, ProgramEligibility> rows = eligibilityRepository.findAll().stream()
+                .collect(Collectors.toMap(ProgramEligibility::getProgramId, Function.identity()));
+        Map<Long, Program> programs = programRepository.findAll().stream()
+                .collect(Collectors.toMap(Program::getId, Function.identity()));
+        LocalDate today = LocalDate.now();
 
         Map<Long, List<ProgramDocument>> byProgram = documentRepository
                 .findByStatus(ExtractionStatus.EXTRACTED).stream()
                 .filter(document -> document.getExtractedText() != null
                         && !document.getExtractedText().isBlank())
-                .filter(document -> !done.contains(document.getProgramId()))
                 .collect(Collectors.groupingBy(ProgramDocument::getProgramId));
+
+        byProgram.entrySet().removeIf(entry -> {
+            Program program = programs.get(entry.getKey());
+            // 이미 끝난 공고에 비용을 쓰지 않는다
+            if (program == null || program.isClosed(today)) {
+                return true;
+            }
+            ProgramEligibility row = rows.get(entry.getKey());
+            if (row == null) {
+                return false;
+            }
+            return row.getStatus() == ExtractionStatus.EXTRACTED
+                    ? !stale(row, program, entry.getValue())
+                    : row.getAttempts() >= MAX_ATTEMPTS;
+        });
 
         return byProgram.entrySet().stream()
                 .sorted(Comparator.comparingInt(
@@ -142,6 +167,26 @@ public class EligibilityBatchService {
                                 -> conditionSignals(entry.getValue())).reversed())
                 .map(Map.Entry::getKey)
                 .toList();
+    }
+
+    /**
+     * 추출 결과가 있어도 다시 뽑아야 하는가.
+     *
+     * <ul>
+     *   <li>나이를 뽑기 전 행인데 원문에 나이 문구가 있다</li>
+     *   <li>추출한 뒤로 공고 내용이나 프롬프트가 바뀌었다</li>
+     * </ul>
+     * 해시가 없는 옛 행은 바뀌었는지 알 수 없으므로 첫 번째 이유로만 다시 뽑는다.
+     */
+    private boolean stale(ProgramEligibility row, Program program, List<ProgramDocument> documents) {
+        if (row.getInputHash() != null) {
+            return !row.getInputHash().equals(inputHash(extractor.buildPrompt(program, documents)));
+        }
+        return Boolean.TRUE.equals(row.getAgeMentioned());
+    }
+
+    private String inputHash(String source) {
+        return Sha256.hex(EligibilityExtractor.PROMPT_VERSION + "|" + source);
     }
 
     // 실제로 프롬프트에 실릴 구간에서만 센다. 잘려나갈 조건은 우선순위를 줄 이유가 없다

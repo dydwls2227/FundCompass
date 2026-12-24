@@ -2,6 +2,7 @@ package com.fundcompass.matching.dto;
 
 import com.fundcompass.matching.domain.EligibilityVerdict;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -18,6 +19,8 @@ import java.util.Map;
  * @param totalMatched 판정을 시도한 공고 수
  * @param excludedClosed 이미 마감돼 제외한 공고 수
  * @param rankedByNeeds  {@code items}가 니즈 유사도 순인지. {@code false}면 마감 임박순이다
+ * @param asOf         판정 기준일. 나이와 업력은 이 날짜로 계산했다
+ * @param ruleVersion  판정 규칙 버전
  */
 public record MatchResponse(
         Map<EligibilityVerdict, Integer> counts,
@@ -25,5 +28,7 @@ public record MatchResponse(
         List<ProgramMatch> items,
         int totalMatched,
         int excludedClosed,
-        boolean rankedByNeeds
+        boolean rankedByNeeds,
+        LocalDate asOf,
+        String ruleVersion
 ) {}

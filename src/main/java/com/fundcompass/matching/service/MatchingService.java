@@ -80,12 +80,12 @@ public class MatchingService {
             }
             // 이미 마감된 공고는 판정해도 쓸 데가 없다. 기한이 없는 공고(864건)는
             // 상시모집일 수 있으므로 제외하지 않는다 — 확실히 지난 것만 뺀다
-            if (program.getApplyEndDate() != null && program.getApplyEndDate().isBefore(today)) {
+            if (program.isClosed(today)) {
                 excludedClosed++;
                 continue;
             }
             MatchResult result = matcher.match(row, profile, today);
-            matches.add(ProgramMatch.of(program, result, today));
+            matches.add(ProgramMatch.of(program, row, result, today));
         }
 
         Map<EligibilityVerdict, Integer> counts = new EnumMap<>(EligibilityVerdict.class);
@@ -118,7 +118,8 @@ public class MatchingService {
         log.debug("매칭 완료 - 공고 {}건, 마감 제외 {}건, {}ms",
                 matches.size(), excludedClosed, System.currentTimeMillis() - started);
 
-        return new MatchResponse(counts, verdict, items, matches.size(), excludedClosed, ranked);
+        return new MatchResponse(counts, verdict, items, matches.size(), excludedClosed, ranked,
+                today, EligibilityMatcher.RULE_VERSION);
     }
 
     /**
@@ -140,7 +141,7 @@ public class MatchingService {
         if (program == null) {
             return null;
         }
-        return ProgramMatch.of(program, matcher.match(row, profile, today), today);
+        return ProgramMatch.of(program, row, matcher.match(row, profile, today), today);
     }
 
     /**

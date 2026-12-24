@@ -42,6 +42,12 @@ bizinfo:
       https://www.bizinfo.go.kr/uss/rss/bizinfoApi.do
     key: ${BIZINFO_API_KEY:}
 
+# 온통청년 정책. 키가 없으면 기업마당만 갱신한다
+youth:
+  api:
+    base-url: https://www.youthcenter.go.kr/go/ythip/getPlcy
+    key: ${YOUTH_API_KEY:}
+
 
 fundcompass:
   # 프론트엔드 오리진. 배포 시 Vercel 도메인을 콤마로 추가한다
