@@ -28,9 +28,9 @@ public record MatchResult(
      *
      * <p>순서가 중요하다. 위반을 먼저 보는 이유는, 근거가 있는 판정이 없는 판정보다
      * 강하기 때문이다 — 미상이 남아 있어도 명확한 위반이 하나 있으면 부적격이다.
-     */
-    /**
-     * {@code checkItems}는 판정에 관여하지 않는다 — 아래 로직은 {@code conditions}만 본다.
+     *
+     * <p>{@code checkItems}는 부적격을 만들지 않는다. 다만 갖춰야 하는 자격이 남아 있으면
+     * 적격이라고 말하지 않고 확인필요로 둔다.
      */
     public static MatchResult of(Long programId, List<ConditionResult> conditions,
                                  List<CheckItem> checkItems) {
@@ -38,7 +38,8 @@ public record MatchResult(
                 .anyMatch(c -> c.verdict() == ConditionVerdict.VIOLATED);
         // NOT_STATED는 제약 없음으로 보므로 적격을 막지 않는다. 이 구분이 없으면
         // 모든 공고에 NOT_STATED가 하나씩 있어 ELIGIBLE이 영구히 발생하지 않는다
-        boolean hasBlocker = conditions.stream().anyMatch(ConditionResult::blocksEligibility);
+        boolean hasBlocker = conditions.stream().anyMatch(ConditionResult::blocksEligibility)
+                || (checkItems != null && checkItems.stream().anyMatch(CheckItem::mustHave));
         boolean hasSatisfied = conditions.stream()
                 .anyMatch(c -> c.verdict() == ConditionVerdict.SATISFIED);
 

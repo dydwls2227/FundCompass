@@ -32,7 +32,7 @@ class ExplanationServiceTest {
                                 com.fundcompass.matching.domain.UnknownReason.NOT_STATED, null, null, null)),
                 List.of(), null,
                 List.of(new CheckItem("국세·지방세 체납이 없을 것",
-                        "※ 국세 및 지방세 체납 기업은 신청 불가")),
+                        "※ 국세 및 지방세 체납 기업은 신청 불가", false)),
                 null, null, null, null);
     }
 

@@ -39,6 +39,15 @@ class EligibilityBatchManualTest {
      */
     private static final int BATCH_SIZE = Integer.getInteger("batch.size", 20);
 
+    /** {@code -Dprogram.ids=907,1098} 처럼 지정한 공고만 다시 뽑는다. 프롬프트를 바꿨을 때 먼저 확인하는 용도 */
+    @Test
+    @DisplayName("지정한 공고 추출")
+    void 추출_지정() {
+        List<Long> ids = java.util.Arrays.stream(System.getProperty("program.ids").split(","))
+                .map(Long::valueOf).toList();
+        System.out.println("지정 추출: " + batchService.extract(ids, ids.size()));
+    }
+
     @Test
     @DisplayName("남은 쿼터만큼 추출")
     void 추출_쿼터만큼() {

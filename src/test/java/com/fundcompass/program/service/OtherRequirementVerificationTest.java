@@ -57,7 +57,7 @@ class OtherRequirementVerificationTest {
     void 판정_불변() {
         List<ConditionResult> conditions = List.of(
                 ConditionResult.satisfied("regions", "지역", "대구광역시", "대구광역시", "ㅇ 대구"));
-        List<CheckItem> items = List.of(new CheckItem("국세·지방세 체납이 없을 것", "※ 체납"));
+        List<CheckItem> items = List.of(new CheckItem("국세·지방세 체납이 없을 것", "※ 체납", false));
 
         MatchResult without = MatchResult.of(1L, conditions);
         MatchResult with = MatchResult.of(1L, conditions, items);

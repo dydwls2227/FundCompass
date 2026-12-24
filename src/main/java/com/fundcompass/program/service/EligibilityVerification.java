@@ -74,6 +74,9 @@ public final class EligibilityVerification {
      */
     public static List<String> unmatchedFields(EligibilityExtraction extraction, String source) {
         return verify(extraction, source).stream()
+                // 근거 없는 "제한 없음"은 문서에서 조건을 못 찾았다는 말과 같다. 판정기가 조건 없음으로 읽는다
+                .filter(verdict -> !(verdict.status() == ConditionStatus.NOT_REQUIRED
+                        && verdict.verdict() == Verdict.MISSING))
                 .filter(verdict -> verdict.verdict() == Verdict.ALTERED
                         || verdict.verdict() == Verdict.MISSING)
                 .map(FieldVerdict::field)

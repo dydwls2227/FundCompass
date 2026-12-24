@@ -4,6 +4,7 @@ import com.fundcompass.matching.domain.CheckItem;
 import com.fundcompass.matching.domain.ConditionResult;
 import com.fundcompass.matching.domain.ConditionVerdict;
 import com.fundcompass.matching.domain.FounderProfile;
+import com.fundcompass.matching.domain.FounderStage;
 import com.fundcompass.matching.domain.MatchResult;
 import com.fundcompass.matching.domain.RevenueBand;
 import com.fundcompass.matching.domain.UnknownReason;
@@ -48,6 +49,15 @@ public class EligibilityMatcher {
     /** 업력 상한을 넘어도 받아 준다는 문구 */
     private static final Pattern AGE_EXCEPTION = Pattern.compile("초과하여도|초과해도|예외|신산업");
 
+    /**
+     * "체납이 없을 것", "휴폐업 중이면 신청할 수 없음"처럼 대부분의 신청자가 걸리지 않는 배제 조건.
+     * 이 모양이 아니면 "장애인 등록자일 것"처럼 갖춰야만 하는 자격이다
+     */
+    private static final Pattern EXCLUSION = Pattern.compile(
+            "없(음|을 것|어야|는 자|는 기업)|않(음|을 것|아야|은 자|은 기업)|아닐 것|아니(어야|할 것)|제외|제한|불가|금지");
+
+    private static final Pattern PRE_FOUNDER_ONLY = Pattern.compile("^(예비\\s*창업|창업\\s*예정)");
+
     private static final Set<UnknownReason> UNSTATED =
             Set.of(UnknownReason.NOT_STATED, UnknownReason.NOT_EXTRACTED);
 
@@ -78,7 +88,7 @@ public class EligibilityMatcher {
             results.replaceAll(result -> fromApiField(result, row.invalidFieldList()));
         }
         return MatchResult.of(row.getProgramId(), results,
-                checkItems(e, row.unverifiedOtherIndexSet()));
+                checkItems(e, row.unverifiedOtherIndexSet(), profile));
     }
 
     /**
@@ -101,7 +111,8 @@ public class EligibilityMatcher {
      * 판정 필드 밖의 자격요건을 체크리스트로 옮긴다. <b>판정 로직을 거치지 않는다.</b>
      * 근거 대조에 실패한 항목은 버린다 — 원문에 없는 요건을 안내하면 안 된다.
      */
-    private List<CheckItem> checkItems(EligibilityExtraction e, Set<Integer> untrustedIndexes) {
+    private List<CheckItem> checkItems(EligibilityExtraction e, Set<Integer> untrustedIndexes,
+                                       FounderProfile profile) {
         List<EligibilityExtraction.OtherRequirement> others = e.otherRequirementsOrEmpty();
         List<CheckItem> items = new ArrayList<>();
         for (int i = 0; i < others.size(); i++) {
@@ -110,7 +121,12 @@ public class EligibilityMatcher {
                     || other.summary() == null || other.summary().isBlank()) {
                 continue;
             }
-            items.add(new CheckItem(other.summary().trim(), other.evidence()));
+            String summary = other.summary().trim();
+            // "예비창업자는 2년 이상 거주할 것"은 이미 창업한 사람에게 해당하지 않는다
+            boolean forOthers = profile.founderStage() == FounderStage.FOUNDED
+                    && PRE_FOUNDER_ONLY.matcher(summary).find();
+            items.add(new CheckItem(summary, other.evidence(),
+                    !forOthers && !EXCLUSION.matcher(summary).find()));
         }
         return items;
     }
@@ -475,6 +491,11 @@ public class EligibilityMatcher {
      */
     private ConditionResult skipIfUnusable(String field, String label, Object condition,
                                            Set<String> untrusted, ConditionStatus status) {
+        if (status == ConditionStatus.NOT_REQUIRED
+                && (evidenceOf(condition) == null || evidenceOf(condition).isBlank())) {
+            // 근거 없는 "제한 없음"은 문서에서 조건을 못 찾았다는 말과 같다
+            return ConditionResult.unknown(field, label, UnknownReason.NOT_STATED, null, null, null);
+        }
         if (untrusted.contains(field)) {
             return ConditionResult.unknown(field, label, UnknownReason.EVIDENCE_UNTRUSTED,
                     null, null, null);

@@ -12,6 +12,7 @@ import com.fundcompass.program.domain.ConditionStatus;
 import com.fundcompass.program.domain.ProgramEligibility;
 import com.fundcompass.program.infra.dto.EligibilityExtraction;
 import com.fundcompass.program.infra.dto.EligibilityExtraction.ListCondition;
+import com.fundcompass.program.infra.dto.EligibilityExtraction.OtherRequirement;
 import com.fundcompass.program.infra.dto.EligibilityExtraction.RangeCondition;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -273,6 +274,33 @@ class EligibilityMatcherTest {
                 founded(null, LocalDate.of(2024, 1, 1), null, null, mine.split(";")),
                 NO_RANGE, null, null, list(required.split(";")));
         assertThat(field(result, "businessTypes").verdict()).isEqualTo(expected);
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({
+            "국세·지방세 체납이 없을 것,ELIGIBLE",
+            "휴·폐업 중인 기업은 신청할 수 없음,ELIGIBLE",
+            "동일 사업 중복 수혜 제한,ELIGIBLE",
+            "장애인등록증을 발급받은 자일 것,NEEDS_REVIEW",
+            "벤처기업 인증을 보유할 것,NEEDS_REVIEW"})
+    @DisplayName("갖춰야 하는 자격이 남아 있으면 적격이라고 하지 않는다")
+    void 기타_요건(String summary, EligibilityVerdict expected) {
+        var extraction = new EligibilityExtraction(null, null, null, null, null, list("소상공인"),
+                List.of(new OtherRequirement(summary, "근거")), NO_RANGE);
+        assertThat(match(founded(null, null, null, null, "소상공인"), extraction).verdict()).isEqualTo(expected);
+    }
+
+    @Test
+    @DisplayName("근거 없는 '제한 없음'은 조건 없음으로 읽고, 근거 없는 조건은 믿지 않는다")
+    void 근거_없음() {
+        var none = new EligibilityExtraction(null, null, null,
+                new ListCondition(ConditionStatus.NOT_REQUIRED, List.of(), null), null, list("소상공인"),
+                List.of(), NO_RANGE);
+        ProgramEligibility row = ProgramEligibility.succeeded(1L, mapper.writeValueAsString(none),
+                "t", "t", 0, 0, List.of("regions"), List.of());
+        MatchResult result = matcher.match(row, founded(null, null, null, null, "소상공인"), TODAY);
+        assertThat(field(result, "regions").unknownReason()).isEqualTo(UnknownReason.NOT_STATED);
+        assertThat(result.verdict()).isEqualTo(EligibilityVerdict.ELIGIBLE);
     }
 
     @Test
