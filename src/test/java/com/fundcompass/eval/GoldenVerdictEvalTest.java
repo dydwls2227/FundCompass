@@ -1,8 +1,9 @@
 package com.fundcompass.eval;
 
-import com.fundcompass.matching.domain.BusinessProfile;
+import com.fundcompass.matching.domain.FounderProfile;
 import com.fundcompass.matching.domain.ConditionResult;
 import com.fundcompass.matching.domain.EligibilityVerdict;
+import com.fundcompass.matching.domain.FounderStage;
 import com.fundcompass.matching.domain.MatchResult;
 import com.fundcompass.matching.domain.RevenueBand;
 import com.fundcompass.matching.service.EligibilityMatcher;
@@ -18,8 +19,11 @@ import tools.jackson.databind.ObjectMapper;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -94,13 +98,17 @@ class GoldenVerdictEvalTest {
         return sb.toString();
     }
 
-    private BusinessProfile toProfile(JsonNode p) {
-        return new BusinessProfile(
+    private FounderProfile toProfile(JsonNode p) {
+        Set<String> types = new LinkedHashSet<>();
+        p.get("businessTypes").forEach(type -> types.add(type.asString()));
+        return new FounderProfile(
+                YearMonth.parse(p.get("birthYearMonth").asString()),
+                FounderStage.valueOf(p.get("founderStage").asString()),
                 p.get("foundedOn").isNull() ? null : LocalDate.parse(p.get("foundedOn").asString()),
                 p.get("revenueBand").isNull() ? null : RevenueBand.valueOf(p.get("revenueBand").asString()),
                 p.get("employeeCount").isNull() ? null : p.get("employeeCount").asInt(),
                 text(p, "province"), text(p, "city"), text(p, "industryName"),
-                p.get("businessTypes").get(0).asString());
+                types);
     }
 
     private String text(JsonNode node, String field) {

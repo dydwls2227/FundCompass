@@ -28,14 +28,18 @@ public record EligibilityExtraction(
         @JsonPropertyDescription("신청 가능한 사업자 유형. 예: 소상공인, 중소기업, 예비창업자")
         ListCondition businessTypes,
 
-        @JsonPropertyDescription("위 6개 필드로 표현할 수 없는 나머지 신청 자격요건과 신청 제외 대상."
+        @JsonPropertyDescription("다른 필드로 표현할 수 없는 나머지 신청 자격요건과 신청 제외 대상."
                 + " 예: 국세·지방세 체납이 없을 것, 휴·폐업 중인 기업은 제외, 벤처기업 인증 보유."
                 + " 우대·가점 사항, 제출 서류, 지원 금액, 절차는 넣지 않는다. 없으면 빈 배열")
-        List<OtherRequirement> otherRequirements
+        List<OtherRequirement> otherRequirements,
+
+        @JsonPropertyDescription("신청자(대표자)의 나이 조건. 단위는 만 나이(세)."
+                + " 예: 만 39세 이하 -> max=39. 연령대별 우대·가점은 넣지 않는다")
+        RangeCondition age
 ) {
 
     /**
-     * 6개 필드 밖의 자격요건. <b>판정하지 않는다.</b> 검증된 항목만 "신청 전 확인 사항"으로 노출한다.
+     * 판정 필드 밖의 자격요건. <b>판정하지 않는다.</b> 검증된 항목만 "신청 전 확인 사항"으로 노출한다.
      *
      * <p>v5 이전 행에는 이 필드가 없다(JSON에 키가 없으므로 {@code null}). 읽는 쪽은
      * {@link #otherRequirementsOrEmpty()}를 쓴다.

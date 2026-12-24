@@ -1,4 +1,4 @@
-import type { ConditionResult, EligibilityVerdict } from "@/lib/types";
+import type { ConditionResult, EligibilityVerdict, UnknownReason } from "@/lib/types";
 
 export const VERDICT_LABEL: Record<EligibilityVerdict, string> = {
   ELIGIBLE: "신청 가능",
@@ -22,6 +22,30 @@ export function VerdictBadge({ verdict }: { verdict: EligibilityVerdict }) {
   );
 }
 
+/** 사용자가 값을 입력하면 해소되는 미상 */
+export function isActionable(c: ConditionResult): boolean {
+  return c.unknownReason === "PROFILE_MISSING" || c.unknownReason === "BAND_STRADDLES_BOUNDARY";
+}
+
+/** 공고에 조건이 없거나 이 사용자에게 적용되지 않는 미상. 판정을 막지 않는다 */
+export function isHarmless(c: ConditionResult): boolean {
+  return c.unknownReason === "NOT_STATED" || c.unknownReason === "NOT_APPLICABLE";
+}
+
+/** 조건이 있는데 판정하지 못한 이유. "공고에 조건 없음"으로 뭉치면 확인할 것을 놓친다 */
+const UNKNOWN_LABEL: Record<UnknownReason, string> = {
+  NOT_STATED: "공고에 조건 없음",
+  NOT_APPLICABLE: "창업 전이라 해당 없음",
+  PROFILE_MISSING: "입력 필요",
+  BAND_STRADDLES_BOUNDARY: "입력 구간이 기준에 걸침",
+  EVIDENCE_UNTRUSTED: "근거가 불확실해 원문 확인 필요",
+  NOT_NORMALIZABLE: "자동으로 비교할 수 없어 원문 확인 필요",
+  NOT_FOUNDED_YET: "예비창업자 신청 가능 여부 확인 필요",
+  NEEDS_EXCEPTION_CHECK: "예외 규정이나 기준일 확인 필요",
+  SOURCE_INVALID: "등록된 값이 비정상이라 원문 확인 필요",
+  NOT_EXTRACTED: "나이 조건이 있을 수 있어 원문 확인 필요",
+};
+
 /**
  * 조건 한 줄. 기획서가 "데모의 하이라이트"로 꼽은 체크리스트의 구성 요소다.
  *
@@ -29,9 +53,7 @@ export function VerdictBadge({ verdict }: { verdict: EligibilityVerdict }) {
  * 할 일이 없으므로 조용히 표시하고, 프로필이 비어서 못 본 것만 행동을 요구한다.
  */
 export function ConditionRow({ condition }: { condition: ConditionResult }) {
-  const actionable =
-    condition.unknownReason === "PROFILE_MISSING" ||
-    condition.unknownReason === "BAND_STRADDLES_BOUNDARY";
+  const needsCheck = condition.verdict === "UNKNOWN" && !isHarmless(condition);
 
   const mark =
     condition.verdict === "SATISFIED" ? (
@@ -39,14 +61,13 @@ export function ConditionRow({ condition }: { condition: ConditionResult }) {
     ) : condition.verdict === "VIOLATED" ? (
       <span aria-hidden className="text-mute">✕</span>
     ) : (
-      <span aria-hidden className={actionable ? "text-warn" : "text-ink-faint"}>–</span>
+      <span aria-hidden className={needsCheck ? "text-warn" : "text-ink-faint"}>{needsCheck ? "?" : "–"}</span>
     );
 
   const status =
     condition.verdict === "SATISFIED" ? "충족"
     : condition.verdict === "VIOLATED" ? "미충족"
-    : actionable ? "입력 필요"
-    : "공고에 조건 없음";
+    : UNKNOWN_LABEL[condition.unknownReason ?? "NOT_STATED"];
 
   return (
     <li className="flex gap-3 border-b border-border py-3 last:border-0">
@@ -58,7 +79,7 @@ export function ConditionRow({ condition }: { condition: ConditionResult }) {
             className={
               condition.verdict === "SATISFIED" ? "text-xs text-ok"
               : condition.verdict === "VIOLATED" ? "text-xs text-mute"
-              : actionable ? "text-xs text-warn"
+              : needsCheck ? "text-xs text-warn"
               : "text-xs text-ink-faint"
             }
           >

@@ -25,4 +25,11 @@ public interface ProgramEligibilityRepository extends JpaRepository<ProgramEligi
             WHERE e.status = :succeeded OR e.attempts >= :maxAttempts
             """)
     List<Long> findSettledProgramIds(ExtractionStatus succeeded, int maxAttempts);
+
+    /** 나이 조건을 뽑기 전에 저장된 성공 행 */
+    @Query(value = """
+            SELECT * FROM program_eligibility
+            WHERE status = 'EXTRACTED' AND extraction -> 'age' IS NULL
+            """, nativeQuery = true)
+    List<ProgramEligibility> findWithoutAge();
 }

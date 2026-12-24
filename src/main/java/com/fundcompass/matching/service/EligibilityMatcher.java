@@ -1,8 +1,9 @@
 package com.fundcompass.matching.service;
 
-import com.fundcompass.matching.domain.BusinessProfile;
 import com.fundcompass.matching.domain.CheckItem;
 import com.fundcompass.matching.domain.ConditionResult;
+import com.fundcompass.matching.domain.ConditionVerdict;
+import com.fundcompass.matching.domain.FounderProfile;
 import com.fundcompass.matching.domain.MatchResult;
 import com.fundcompass.matching.domain.RevenueBand;
 import com.fundcompass.matching.domain.UnknownReason;
@@ -14,9 +15,11 @@ import tools.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * 프로필 × 공고 자격요건 → 적격 판정. 기획서 F4, 서비스의 심장이다.
@@ -32,22 +35,40 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class EligibilityMatcher {
 
+    /** 같은 입력에 다른 판정이 나올 만큼 규칙을 고치면 올린다. 결과에 함께 실어 재현할 수 있게 한다 */
+    public static final String RULE_VERSION = "r2";
+
+    /** 병역 의무를 마친 사람에게 나이 상한을 늘려 준다는 문구 */
+    private static final Pattern MILITARY = Pattern.compile("병역|군\\s*복무|의무\\s*복무|제대");
+    /** 병역으로 늘어날 수 있는 최대 햇수 */
+    private static final int MILITARY_YEARS = 6;
+    /** 판정일이 아니라 공고가 정한 날을 기준으로 센다는 문구 */
+    private static final Pattern NOTICE_DATE = Pattern.compile("공고일|접수일|마감일|기준일|신청일|공고문");
+    /** 업력 상한을 넘어도 받아 준다는 문구 */
+    private static final Pattern AGE_EXCEPTION = Pattern.compile("초과하여도|초과해도|예외|신산업");
+
     private final ObjectMapper objectMapper;
     private final RegionNormalizer regionNormalizer;
     private final BusinessTypeTaxonomy businessTypeTaxonomy;
 
-    public MatchResult match(ProgramEligibility row, BusinessProfile profile, LocalDate asOf) {
+    public MatchResult match(ProgramEligibility row, FounderProfile profile, LocalDate asOf) {
         EligibilityExtraction e =
                 objectMapper.readValue(row.getExtraction(), EligibilityExtraction.class);
         Set<String> untrusted = Set.copyOf(row.unverifiedFieldList());
 
+        ConditionResult type = businessType(e.businessTypes(), profile, asOf, untrusted);
+
         List<ConditionResult> results = new ArrayList<>();
-        results.add(businessAge(e.businessAge(), profile, asOf, untrusted));
-        results.add(revenue(e.annualRevenue(), profile, untrusted));
-        results.add(employees(e.employeeCount(), profile, untrusted));
+        results.add(age(e, row.getAgeMentioned(), profile, asOf, untrusted));
+        results.add(notForPreFounder("businessAge", "업력", profile, type,
+                businessAge(e.businessAge(), profile, asOf, untrusted)));
+        results.add(notForPreFounder("annualRevenue", "매출", profile, type,
+                revenue(e.annualRevenue(), profile, untrusted)));
+        results.add(notForPreFounder("employeeCount", "고용", profile, type,
+                employees(e.employeeCount(), profile, untrusted)));
         results.add(region(e.regions(), profile, untrusted));
         results.add(industry(e.industries(), profile, untrusted));
-        results.add(businessType(e.businessTypes(), profile, untrusted));
+        results.add(type);
 
         return MatchResult.of(row.getProgramId(), results,
                 checkItems(e, row.unverifiedOtherIndexSet()));
@@ -73,10 +94,121 @@ public class EligibilityMatcher {
         return items;
     }
 
+    // ── 나이 ─────────────────────────────────────────────────────────────
+
+    /**
+     * 대표자 만 나이. 생일의 일(日)을 받지 않으므로 생일 달에는 두 나이가 모두 가능하다.
+     * 두 나이의 결과가 같으면 판정하고 다르면 단정하지 않는다.
+     */
+    private ConditionResult age(EligibilityExtraction e, Boolean ageMentioned, FounderProfile profile,
+                                LocalDate asOf, Set<String> untrusted) {
+        String field = "age";
+        String label = "나이";
+        EligibilityExtraction.RangeCondition c = e.age();
+        if (c == null) {
+            return ageNotExtracted(ageMentioned, field, label);
+        }
+        ConditionResult skip = skipIfUnusable(field, label, c, untrusted, statusOf(c));
+        if (skip != null) {
+            return skip;
+        }
+        String requirement = "만 " + describeRange(c, "세");
+        YearMonth birth = profile.birthYearMonth();
+        if (birth == null) {
+            return ConditionResult.unknown(field, label, UnknownReason.PROFILE_MISSING,
+                    requirement, null, c.evidence());
+        }
+        int afterBirthday = asOf.getYear() - birth.getYear();
+        boolean birthMonth = asOf.getMonthValue() == birth.getMonthValue();
+        int oldest = asOf.getMonthValue() >= birth.getMonthValue() ? afterBirthday : afterBirthday - 1;
+        int youngest = birthMonth ? oldest - 1 : oldest;
+        String actual = birthMonth ? "만 " + youngest + "~" + oldest + "세" : "만 " + oldest + "세";
+
+        boolean oldestFits = inRange(oldest, c);
+        boolean youngestFits = inRange(youngest, c);
+        if (oldestFits && youngestFits) {
+            return ConditionResult.satisfied(field, label, requirement, actual, c.evidence());
+        }
+        if (oldestFits || youngestFits) {
+            return ConditionResult.unknown(field, label, UnknownReason.NEEDS_EXCEPTION_CHECK,
+                    requirement, actual, c.evidence());
+        }
+        if (c.min() != null && below(oldest, c.min(), c.minInclusive())) {
+            int required = (int) Math.floor(c.min()) + (c.minInclusive() ? 0 : 1);
+            // 생일을 모르므로 확실히 지난 다음 달 1일로 안내한다
+            LocalDate from = birth.plusYears(required).plusMonths(1).atDay(1);
+            return ConditionResult.violatedUntil(field, label, requirement, actual, c.evidence(), from);
+        }
+        double over = youngest - c.max();
+        if ((over <= MILITARY_YEARS && MILITARY.matcher(allText(e)).find())
+                || (over <= 1 && mentions(NOTICE_DATE, c.evidence()))) {
+            return ConditionResult.unknown(field, label, UnknownReason.NEEDS_EXCEPTION_CHECK,
+                    requirement, actual, c.evidence());
+        }
+        return ConditionResult.violated(field, label, requirement, actual, c.evidence());
+    }
+
+    /**
+     * 나이를 따로 뽑기 전(v6 이하)에 저장된 행.
+     *
+     * <p>원문을 훑어 나이 문구가 없다고 확인된 공고({@code ageMentioned = false})만 조건 없음으로 본다.
+     * 아직 훑지 않았거나 나이 문구가 있는 공고는 다시 추출할 때까지 적격이라고 말하지 않는다.
+     */
+    private ConditionResult ageNotExtracted(Boolean ageMentioned, String field, String label) {
+        return ConditionResult.unknown(field, label,
+                Boolean.FALSE.equals(ageMentioned) ? UnknownReason.NOT_STATED : UnknownReason.NOT_EXTRACTED,
+                null, null, null);
+    }
+
+    private boolean inRange(double value, EligibilityExtraction.RangeCondition c) {
+        return (c.min() == null || !below(value, c.min(), c.minInclusive()))
+                && (c.max() == null || !above(value, c.max(), c.maxInclusive()));
+    }
+
+    /** 추출 결과에 남아 있는 원문 인용과 기타 요건 전체 */
+    private String allText(EligibilityExtraction e) {
+        StringBuilder text = new StringBuilder();
+        for (Object c : new Object[]{e.age(), e.businessAge(), e.annualRevenue(), e.employeeCount(),
+                e.regions(), e.industries(), e.businessTypes()}) {
+            text.append(evidenceOf(c)).append('\n');
+        }
+        e.otherRequirementsOrEmpty().stream().filter(java.util.Objects::nonNull)
+                .forEach(o -> text.append(o.summary()).append('\n').append(o.evidence()).append('\n'));
+        return text.toString();
+    }
+
+    private static boolean mentions(Pattern pattern, String text) {
+        return text != null && pattern.matcher(text).find();
+    }
+
+    // ── 예비창업자 ───────────────────────────────────────────────────────
+
+    /**
+     * 창업 전에는 업력·매출·고용이 없다. 그 조건을 어떻게 볼지는 <b>공고가 예비창업자를 받는지</b>가 정한다.
+     *
+     * <ul>
+     *   <li>받는다고 밝힘 — 이 조건은 창업한 신청자에게 거는 것이다. 적용되지 않는다</li>
+     *   <li>받지 않음 — 유형 조건에서 이미 불일치로 나온다. 여기서는 판정하지 않는다</li>
+     *   <li>알 수 없음 — 비교할 값이 없으므로 확인필요로 둔다</li>
+     * </ul>
+     */
+    private ConditionResult notForPreFounder(String field, String label, FounderProfile profile,
+                                             ConditionResult type, ConditionResult result) {
+        boolean stated = result.verdict() != ConditionVerdict.UNKNOWN
+                || result.unknownReason() == UnknownReason.PROFILE_MISSING;
+        if (!profile.isPreFounder() || !stated || "제한 없음".equals(result.requirement())) {
+            return result;
+        }
+        UnknownReason reason = type.verdict() == ConditionVerdict.SATISFIED
+                ? UnknownReason.NOT_APPLICABLE : UnknownReason.NOT_FOUNDED_YET;
+        return ConditionResult.unknown(field, label, reason,
+                result.requirement(), "창업 전", result.evidence());
+    }
+
     // ── 업력 ─────────────────────────────────────────────────────────────
 
     private ConditionResult businessAge(EligibilityExtraction.RangeCondition c,
-                                        BusinessProfile profile, LocalDate asOf,
+                                        FounderProfile profile, LocalDate asOf,
                                         Set<String> untrusted) {
         String field = "businessAge";
         String label = "업력";
@@ -91,17 +223,27 @@ public class EligibilityMatcher {
         }
         String actual = String.format("%.1f년", years);
 
-        // 하한 미달은 시간이 지나면 해소된다 -> F10 시점 안내
-        if (c.min() != null && below(years, c.min(), c.minInclusive())) {
-            LocalDate from = profile.foundedOn()
-                    .plusDays(Math.round(c.min() * 365.25) + (c.minInclusive() ? 0 : 1));
-            return ConditionResult.violatedUntil(field, label,
-                    describeRange(c, "년"), actual, c.evidence(), from);
+        // 년수를 소수로 바꿔 비교하면 윤년 때문에 경계 날짜가 하루 어긋난다. 날짜끼리 비교한다.
+        // 하한 미달은 시간이 지나면 해소되므로 언제부터 되는지 함께 알린다
+        if (c.min() != null) {
+            LocalDate from = profile.foundedPlusYears(c.min()).plusDays(c.minInclusive() ? 0 : 1);
+            if (asOf.isBefore(from)) {
+                return ConditionResult.violatedUntil(field, label,
+                        describeRange(c, "년"), actual, c.evidence(), from);
+            }
         }
-        if (c.max() != null && above(years, c.max(), c.maxInclusive())) {
-            // 상한 초과는 시간이 지나도 해소되지 않는다
-            return ConditionResult.violated(field, label,
-                    describeRange(c, "년"), actual, c.evidence());
+        if (c.max() != null) {
+            LocalDate last = profile.foundedPlusYears(c.max()).minusDays(c.maxInclusive() ? 0 : 1);
+            if (asOf.isAfter(last)) {
+                boolean countedFromNotice = !asOf.isAfter(last.plusYears(1))
+                        && mentions(NOTICE_DATE, c.evidence());
+                if (countedFromNotice || mentions(AGE_EXCEPTION, c.evidence())) {
+                    return ConditionResult.unknown(field, label, UnknownReason.NEEDS_EXCEPTION_CHECK,
+                            describeRange(c, "년"), actual, c.evidence());
+                }
+                return ConditionResult.violated(field, label,
+                        describeRange(c, "년"), actual, c.evidence());
+            }
         }
         return ConditionResult.satisfied(field, label, describeRange(c, "년"), actual, c.evidence());
     }
@@ -109,7 +251,7 @@ public class EligibilityMatcher {
     // ── 매출 (구간 판정) ─────────────────────────────────────────────────
 
     private ConditionResult revenue(EligibilityExtraction.RangeCondition c,
-                                    BusinessProfile profile, Set<String> untrusted) {
+                                    FounderProfile profile, Set<String> untrusted) {
         String field = "annualRevenue";
         String label = "매출";
         ConditionResult skip = skipIfUnusable(field, label, c, untrusted, statusOf(c));
@@ -145,7 +287,7 @@ public class EligibilityMatcher {
     // ── 고용 ─────────────────────────────────────────────────────────────
 
     private ConditionResult employees(EligibilityExtraction.RangeCondition c,
-                                      BusinessProfile profile, Set<String> untrusted) {
+                                      FounderProfile profile, Set<String> untrusted) {
         String field = "employeeCount";
         String label = "고용";
         ConditionResult skip = skipIfUnusable(field, label, c, untrusted, statusOf(c));
@@ -169,7 +311,7 @@ public class EligibilityMatcher {
     // ── 지역 ─────────────────────────────────────────────────────────────
 
     private ConditionResult region(EligibilityExtraction.ListCondition c,
-                                   BusinessProfile profile, Set<String> untrusted) {
+                                   FounderProfile profile, Set<String> untrusted) {
         String field = "regions";
         String label = "지역";
         ConditionResult skip = skipIfUnusable(field, label, c, untrusted, statusOf(c));
@@ -183,44 +325,81 @@ public class EligibilityMatcher {
             return ConditionResult.unknown(field, label, UnknownReason.PROFILE_MISSING,
                     requirement, null, c.evidence());
         }
-        RegionNormalizer.Region myProvince = regionNormalizer.normalize(profile.province());
-        String myCity = profile.city() == null ? null : profile.city().replaceAll("\\s", "");
-
-        boolean anyResolved = false;
-        for (String raw : c.values()) {
-            RegionNormalizer.Region r = regionNormalizer.normalize(raw);
+        String myProvince = regionNormalizer.normalize(profile.province()).value();
+        List<RegionNormalizer.Region> regions =
+                c.values().stream().map(regionNormalizer::normalize).toList();
+        UnknownReason undecided = null;
+        for (RegionNormalizer.Region r : regions) {
             switch (r.kind()) {
                 case NATIONWIDE -> {
                     return ConditionResult.satisfied(field, label, requirement, actual, c.evidence());
                 }
                 case PROVINCE -> {
-                    anyResolved = true;
-                    if (r.value().equals(myProvince.value())) {
-                        return ConditionResult.satisfied(field, label,
-                                requirement, actual, c.evidence());
+                    if ("경기도".equals(myProvince) && c.values().contains("광주시")) {
+                        // "광주시"는 광주광역시일 수도, 경기도 광주시일 수도 있다
+                        undecided = UnknownReason.NOT_NORMALIZABLE;
+                    } else if (myProvince == null) {
+                        undecided = UnknownReason.PROFILE_MISSING;
+                    } else if (r.provinces().contains(myProvince)) {
+                        // ["경기도", "성남시"]는 경기도 전체인지 성남시만인지 알 수 없다.
+                        // 같은 시도의 시군구가 함께 적혀 있으면 단정하지 않는다
+                        if (regions.stream().anyMatch(other -> other.kind() == RegionNormalizer.Kind.CITY
+                                && other.provinces().contains(myProvince))) {
+                            undecided = UnknownReason.NOT_NORMALIZABLE;
+                        } else {
+                            return ConditionResult.satisfied(field, label,
+                                    requirement, actual, c.evidence());
+                        }
                     }
                 }
                 case CITY -> {
-                    anyResolved = true;
-                    if (r.value().equals(myCity)) {
-                        return ConditionResult.satisfied(field, label,
-                                requirement, actual, c.evidence());
+                    if (myProvince != null && !r.provinces().isEmpty()
+                            && !r.provinces().contains(myProvince)) {
+                        continue;                       // 시도부터 다르다
+                    }
+                    if (profile.city() == null) {
+                        // 시군구를 안 적었을 뿐이다. 불일치로 보면 틀린 부적격이 된다
+                        undecided = undecided == null ? UnknownReason.PROFILE_MISSING : undecided;
+                        continue;
+                    }
+                    switch (sameCity(r.value(), profile.city())) {
+                        case SAME -> {
+                            return ConditionResult.satisfied(field, label,
+                                    requirement, actual, c.evidence());
+                        }
+                        case PROFILE_IS_WIDER -> undecided = UnknownReason.PROFILE_MISSING;
+                        case DIFFERENT -> { }
                     }
                 }
-                case UNRESOLVED -> { }
+                // 해석 못 한 지역이 남아 있으면 나머지가 다 달라도 "대상이 아니다"라고 할 수 없다
+                case UNRESOLVED -> undecided = UnknownReason.NOT_NORMALIZABLE;
             }
         }
-        if (!anyResolved) {
-            return ConditionResult.unknown(field, label, UnknownReason.NOT_NORMALIZABLE,
+        if (undecided != null) {
+            return ConditionResult.unknown(field, label, undecided,
                     requirement, actual, c.evidence());
         }
         return ConditionResult.violated(field, label, requirement, actual, c.evidence());
     }
 
+    private enum CityMatch { SAME, PROFILE_IS_WIDER, DIFFERENT }
+
+    /** 사용자는 "용인", "용인시", "용인시 수지구"처럼 제각각 적는다 */
+    private CityMatch sameCity(String required, String profileCity) {
+        RegionNormalizer.Region mine = regionNormalizer.normalize(profileCity);
+        String city = mine.kind() == RegionNormalizer.Kind.CITY
+                ? mine.value() : profileCity.replaceAll("\\s", "");
+        if (city.equals(required) || city.startsWith(required)
+                || (required.length() == city.length() + 1 && required.startsWith(city))) {
+            return CityMatch.SAME;
+        }
+        return required.startsWith(city) ? CityMatch.PROFILE_IS_WIDER : CityMatch.DIFFERENT;
+    }
+
     // ── 업종 (정규화 미구현) ─────────────────────────────────────────────
 
     private ConditionResult industry(EligibilityExtraction.ListCondition c,
-                                     BusinessProfile profile, Set<String> untrusted) {
+                                     FounderProfile profile, Set<String> untrusted) {
         String field = "industries";
         String label = "업종";
         ConditionResult skip = skipIfUnusable(field, label, c, untrusted, statusOf(c));
@@ -236,7 +415,8 @@ public class EligibilityMatcher {
     // ── 사업자 유형 ──────────────────────────────────────────────────────
 
     private ConditionResult businessType(EligibilityExtraction.ListCondition c,
-                                         BusinessProfile profile, Set<String> untrusted) {
+                                         FounderProfile profile, LocalDate asOf,
+                                         Set<String> untrusted) {
         String field = "businessTypes";
         String label = "사업자 유형";
         ConditionResult skip = skipIfUnusable(field, label, c, untrusted, statusOf(c));
@@ -244,18 +424,17 @@ public class EligibilityMatcher {
             return skip;
         }
         String requirement = String.join(", ", c.values());
-        if (profile.businessType() == null) {
-            return ConditionResult.unknown(field, label, UnknownReason.PROFILE_MISSING,
-                    requirement, null, c.evidence());
-        }
-        return switch (businessTypeTaxonomy.match(c.values(), profile.businessType())) {
+        Set<String> types = profile.effectiveTypes(asOf);
+        String actual = types.isEmpty() ? null : String.join(", ", types);
+        return switch (businessTypeTaxonomy.match(c.values(), profile, asOf)) {
             case SATISFIED -> ConditionResult.satisfied(field, label,
-                    requirement, profile.businessType(), c.evidence());
+                    requirement, actual, c.evidence());
             case NOT_SATISFIED -> ConditionResult.violated(field, label,
-                    requirement, profile.businessType(), c.evidence());
+                    requirement, actual, c.evidence());
+            case PROFILE_INCOMPLETE -> ConditionResult.unknown(field, label,
+                    UnknownReason.PROFILE_MISSING, requirement, actual, c.evidence());
             case UNRESOLVED -> ConditionResult.unknown(field, label,
-                    UnknownReason.NOT_NORMALIZABLE,
-                    requirement, profile.businessType(), c.evidence());
+                    UnknownReason.NOT_NORMALIZABLE, requirement, actual, c.evidence());
         };
     }
 

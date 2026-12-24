@@ -13,9 +13,8 @@ import java.util.Set;
  * {@code 울산광역시}(20) 와 {@code 울산}(29) 와 {@code 대구시}(10).
  * 문자열 그대로 비교하면 절반 가까이 놓친다.
  *
- * <p><b>시군구 → 시도 매핑 테이블(약 250개)은 만들지 않는다.</b> 프로필이 시도와 시군구를
- * 둘 다 가지므로, 공고 값이 시도면 시도끼리·시군구면 시군구끼리 비교하면 충분하다.
- * 매핑 테이블은 유지보수 부담만 크고 판정에 기여하지 않는다.
+ * <p>시군구만 적힌 값은 {@link CityDirectory}로 시도를 찾는다. 처음에는 표 없이 비교했지만,
+ * 시군구를 입력하지 않은 사용자를 전부 불일치로 처리하는 문제가 있어 넣었다.
  */
 @Component
 public class RegionNormalizer {
@@ -55,38 +54,65 @@ public class RegionNormalizer {
         NATIONWIDE,
         /** 시도 단위 */
         PROVINCE,
-        /** 시군구 단위 */
+        /** 시군구 단위. "경기도 용인시"처럼 시도가 함께 적혀 있으면 그 시도도 담는다 */
         CITY,
         /** 해석 실패. 판정하지 않는다 */
         UNRESOLVED
     }
 
-    public record Region(Kind kind, String value) {}
+    /**
+     * @param value     시도 정식명 또는 시군구 이름
+     * @param provinces 이 값이 가리키는 시도. 시군구 이름만으로 시도를 모르면 비어 있다
+     */
+    public record Region(Kind kind, String value, Set<String> provinces) {}
+
+    /** 여러 시도를 한 번에 가리키는 이름 */
+    private static final Set<String> CAPITAL_AREA = Set.of("서울특별시", "인천광역시", "경기도");
+    private static final Map<String, Set<String>> PROVINCE_GROUPS = Map.of(
+            "수도권", CAPITAL_AREA,
+            "비수도권", PROVINCES.stream().filter(p -> !CAPITAL_AREA.contains(p))
+                    .collect(java.util.stream.Collectors.toUnmodifiableSet()),
+            "전남광주통합특별시", Set.of("광주광역시", "전라남도"));
 
     public Region normalize(String raw) {
         if (raw == null || raw.isBlank()) {
-            return new Region(Kind.UNRESOLVED, null);
+            return new Region(Kind.UNRESOLVED, null, Set.of());
         }
         String text = raw.replaceAll("\\s", "");
 
         if (NATIONWIDE.contains(text)) {
-            return new Region(Kind.NATIONWIDE, text);
+            return new Region(Kind.NATIONWIDE, text, Set.of());
         }
-        String canonical = PROVINCE_ALIAS.get(text);
-        if (canonical != null) {
-            return new Region(Kind.PROVINCE, canonical);
+        Set<String> group = PROVINCE_GROUPS.get(text);
+        if (group != null) {
+            return new Region(Kind.PROVINCE, text, group);
         }
-        if (PROVINCES.contains(text)) {
-            return new Region(Kind.PROVINCE, text);
+        String province = provinceOf(text);
+        if (province != null) {
+            return new Region(Kind.PROVINCE, province, Set.of(province));
+        }
+        // "경기도용인시", "광주서구" — 시도가 앞에 붙어 있으면 떼어 낸다.
+        // 붙은 채로 비교하면 용인시 사용자가 경기도용인시와 달라 틀린 부적격이 된다
+        for (int end = Math.min(text.length() - 2, 7); end >= 2; end--) {
+            String prefix = provinceOf(text.substring(0, end));
+            String rest = text.substring(end);
+            if (prefix != null && isCityName(rest) && !text.equals("부산진구")) {
+                return new Region(Kind.CITY, rest, Set.of(prefix));
+            }
         }
         // 단독 구 이름은 어느 시인지 알 수 없어 판정에 쓸 수 없다
-        if (AMBIGUOUS_DISTRICTS.contains(text)) {
-            return new Region(Kind.UNRESOLVED, text);
+        if (AMBIGUOUS_DISTRICTS.contains(text) || !isCityName(text)) {
+            return new Region(Kind.UNRESOLVED, text, Set.of());
         }
-        if (text.endsWith("시") || text.endsWith("군") || text.endsWith("구")) {
-            return new Region(Kind.CITY, text);
-        }
-        // 실측의 `비수도권`, `전남광주통합특별시` 처럼 우리가 모르는 표현
-        return new Region(Kind.UNRESOLVED, text);
+        return new Region(Kind.CITY, text, CityDirectory.provincesOf(text));
+    }
+
+    private static String provinceOf(String text) {
+        return PROVINCES.contains(text) ? text : PROVINCE_ALIAS.get(text);
+    }
+
+    private static boolean isCityName(String text) {
+        return text.length() >= 2
+                && (text.endsWith("시") || text.endsWith("군") || text.endsWith("구"));
     }
 }

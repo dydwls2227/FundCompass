@@ -1,6 +1,7 @@
 package com.fundcompass.matching.dto;
 
-import com.fundcompass.matching.domain.BusinessProfile;
+import com.fundcompass.matching.domain.FounderProfile;
+import com.fundcompass.matching.domain.FounderStage;
 import com.fundcompass.matching.domain.RevenueBand;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -8,6 +9,9 @@ import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * F3 사업자 프로필 입력. 기획서 F11 원칙에 따라 <b>모든 필드가 선택</b>이다 —
@@ -22,17 +26,24 @@ import java.time.LocalDate;
  * 세션 범위로 한정"* — 인데, 요청마다 프로필을 받아 판정만 하고 버리면 세션조차 필요 없다.
  * 로그인 사용자의 프로필 저장은 F12에서 별도로 다룬다.
  *
- * @param foundedOn     창업일. 없으면 예비창업자이거나 미입력
+ * @param birthYearMonth 대표자 생년월({@code 1995-03}). 일은 받지 않는다
+ * @param founderStage  창업 단계. 비어 있으면 창업일·유형으로 추정한다
+ * @param foundedOn     창업일
  * @param revenueBand   연매출 구간 (F13 — 정확한 금액을 받지 않는다)
  * @param employeeCount 상시근로자 수
  * @param province      시도. {@code 충청북도} / {@code 충북} 모두 허용
  * @param city          시군구
  * @param industryName  업종명. 현재 판정에 쓰이지 않는다 (KSIC 미구현)
- * @param businessType  사업자 유형. {@code 소상공인}, {@code 중소기업}, {@code 예비창업자} …
+ * @param businessTypes 사업자 유형. 여러 개 고를 수 있다
  * @param needs         F6 — 필요한 자금을 자유롭게 쓴 문장. <b>판정에 쓰이지 않는다</b>
  *                      ({@link #toProfile()}에 들어가지 않는다). 결과 순서에만 쓰인다
  */
 public record ProfileRequest(
+
+        @PastOrPresent(message = "생년월은 미래일 수 없습니다")
+        YearMonth birthYearMonth,
+
+        FounderStage founderStage,
 
         @PastOrPresent(message = "창업일은 미래일 수 없습니다")
         LocalDate foundedOn,
@@ -52,17 +63,20 @@ public record ProfileRequest(
         @Size(max = 60, message = "업종명이 너무 깁니다")
         String industryName,
 
-        @Size(max = 40, message = "사업자 유형이 너무 깁니다")
-        String businessType,
+        @Size(max = 10, message = "사업자 유형은 10개까지 고를 수 있습니다")
+        Set<@Size(max = 40, message = "사업자 유형이 너무 깁니다") String> businessTypes,
 
         @Size(max = 200, message = "필요한 자금은 200자 이내로 입력해 주세요")
         String needs
 ) {
 
-    public BusinessProfile toProfile() {
-        return new BusinessProfile(foundedOn, revenueBand, employeeCount,
-                blankToNull(province), blankToNull(city),
-                blankToNull(industryName), blankToNull(businessType));
+    public FounderProfile toProfile() {
+        Set<String> types = businessTypes == null ? Set.of() : businessTypes.stream()
+                .filter(type -> type != null && !type.isBlank())
+                .map(String::trim)
+                .collect(Collectors.toSet());
+        return new FounderProfile(birthYearMonth, founderStage, foundedOn, revenueBand, employeeCount,
+                blankToNull(province), blankToNull(city), blankToNull(industryName), types);
     }
 
     /** 폼에서 빈 문자열이 오면 "미입력"과 같게 다룬다 */

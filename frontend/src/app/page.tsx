@@ -1,78 +1,124 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Field, inputClass } from "@/components/field";
+import { useEffect, useState } from "react";
+import { ChoiceGroup, Field, inputClass } from "@/components/field";
 import { Page } from "@/components/shell";
-import { BUSINESS_TYPES, PROVINCES, REVENUE_BANDS } from "@/lib/options";
-import { saveProfile } from "@/lib/profile";
-import type { Profile, RevenueBand } from "@/lib/types";
+import {
+  BUSINESS_SCALES, CERTIFICATIONS, LEGAL_FORMS, PROVINCES, REVENUE_BANDS,
+} from "@/lib/options";
+import { loadProfile, saveProfile } from "@/lib/profile";
+import type { FounderStage, Profile, RevenueBand } from "@/lib/types";
 
 export default function Onboarding() {
   const router = useRouter();
   const [form, setForm] = useState<Profile>({});
   const [more, setMore] = useState(false);
 
+  // "조건 수정"으로 돌아왔을 때 처음부터 다시 적지 않게 한다.
+  // sessionStorage는 서버에 없으므로 첫 화면을 그린 뒤에 읽는다
+  useEffect(() => {
+    const saved = loadProfile();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (saved) setForm(saved);
+  }, []);
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    saveProfile(form);
+    // 창업 전으로 바꾸면 앞서 적은 창업일·매출은 의미가 없다. 화면에서 사라진 값은 보내지 않는다
+    saveProfile(form.founderStage === "PRE_FOUNDER"
+      ? { ...form, foundedOn: null, revenueBand: null, employeeCount: null, businessTypes: [] }
+      : form);
     router.push("/results");
   }
 
   const set = <K extends keyof Profile>(key: K, value: Profile[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
+  const types = form.businessTypes ?? [];
+  const toggleType = (value: string) =>
+    set("businessTypes", types.includes(value) ? types.filter((t) => t !== value) : [...types, value]);
+
+  /** 규모와 형태는 하나만 고른다. 같은 묶음의 다른 값은 뺀다 */
+  const pickOne = (group: readonly { value: string }[]) => (value: string) => {
+    const others = types.filter((t) => !group.some((g) => g.value === t));
+    set("businessTypes", types.includes(value) ? others : [...others, value]);
+  };
+  const founded = form.founderStage === "FOUNDED";
+
   return (
     <Page>
       <section className="mb-8">
         <h1 className="text-2xl font-bold leading-snug tracking-tight text-ink sm:text-3xl">
-          받을 수 있는 지원사업만
+          청년 창업자가 받을 수 있는
           <br />
-          골라서 보여드립니다
+          지원사업만 골라 드립니다
         </h1>
         <p className="mt-3 text-ink-soft">
-          지원사업에 참여하지 않은 소상공인의 <strong className="font-semibold text-ink">76.2%</strong>가
-          “그런 사업이 있는지 몰랐다”고 답했습니다. 사업자 정보를 입력하면 공고
-          <span className="tnum"> 1,447</span>건을 대신 읽고 판정해 드립니다.
+          나이, 창업 단계, 지역을 입력하면 공고문의 신청 자격과 하나씩 비교해
+          신청할 수 있는지 근거와 함께 알려드립니다.
         </p>
       </section>
 
       <form onSubmit={submit} className="space-y-5 rounded-2xl border border-border bg-surface p-5 sm:p-6">
         <div className="rounded-lg bg-brand-soft px-4 py-3 text-sm text-brand">
-          아래 <strong className="font-semibold">두 가지만</strong> 골라도 대부분의 공고를 판정할 수 있습니다.
-          더 입력할수록 정확해집니다.
+          모르는 항목은 비워 두세요. 비운 조건은 “확인 필요”로 알려드립니다.
         </div>
 
-        <Field label="사업자 유형" optional={false}>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {BUSINESS_TYPES.map((t) => {
-              const on = form.businessType === t.value;
-              return (
-                <button
-                  type="button"
-                  key={t.value}
-                  onClick={() => set("businessType", on ? null : t.value)}
-                  aria-pressed={on}
-                  className={`rounded-lg border px-3 py-2.5 text-left text-sm transition ${
-                    on
-                      ? "border-brand bg-brand text-white"
-                      : "border-border bg-surface text-ink hover:border-brand/40"
-                  }`}
-                >
-                  <span className="font-medium">{t.value}</span>
-                  {t.hint && (
-                    <span className={`mt-0.5 block text-[11px] leading-tight ${on ? "text-white/70" : "text-ink-faint"}`}>
-                      {t.hint}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </Field>
+        <ChoiceGroup
+          label="창업 단계"
+          optional={false}
+          options={[
+            { value: "PRE_FOUNDER", label: "예비창업", hint: "아직 사업자등록 전" },
+            { value: "FOUNDED", label: "창업함", hint: "사업자등록을 마침" },
+          ]}
+          selected={form.founderStage ? [form.founderStage] : []}
+          onToggle={(v) => set("founderStage", form.founderStage === v ? null : (v as FounderStage))}
+        />
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="사업장 시·도" optional={false}>
+          <Field label="대표자 생년월" hint="나이 조건 판정에만 씁니다. 일은 받지 않습니다">
+            <input
+              type="month"
+              className={inputClass}
+              placeholder="예) 1995-03"
+              pattern="[0-9]{4}-[0-9]{2}"
+              value={form.birthYearMonth ?? ""}
+              onChange={(e) => set("birthYearMonth", e.target.value || null)}
+            />
+          </Field>
+          {founded && (
+            <Field label="창업일" hint="사업자등록증의 개업일 (법인은 설립등기일)">
+              <input
+                type="date"
+                className={inputClass}
+                value={form.foundedOn ?? ""}
+                onChange={(e) => set("foundedOn", e.target.value || null)}
+              />
+            </Field>
+          )}
+        </div>
+
+        {founded && (
+          <>
+            <ChoiceGroup
+              label="사업자 규모"
+              hint="해당하는 것 중 가장 작은 규모를 골라 주세요"
+              options={BUSINESS_SCALES}
+              selected={types}
+              onToggle={pickOne(BUSINESS_SCALES)}
+            />
+            <ChoiceGroup
+              label="사업자 형태"
+              options={LEGAL_FORMS}
+              selected={types}
+              onToggle={pickOne(LEGAL_FORMS)}
+            />
+          </>
+        )}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={founded ? "사업장 시·도" : "시·도"} optional={false}>
             <select
               className={inputClass}
               value={form.province ?? ""}
@@ -105,24 +151,18 @@ export default function Onboarding() {
           />
         </Field>
 
-        <button
-          type="button"
-          onClick={() => setMore((v) => !v)}
-          className="text-sm font-medium text-brand underline-offset-4 hover:underline"
-        >
-          {more ? "추가 정보 접기" : "추가 정보 입력하기 (업력·매출·고용)"}
-        </button>
+        {founded && (
+          <button
+            type="button"
+            onClick={() => setMore((v) => !v)}
+            className="text-sm font-medium text-brand underline-offset-4 hover:underline"
+          >
+            {more ? "추가 정보 접기" : "추가 정보 입력하기 (매출·고용·인증)"}
+          </button>
+        )}
 
-        {more && (
+        {founded && more && (
           <div className="grid gap-4 border-t border-border pt-5 sm:grid-cols-2">
-            <Field label="창업일" hint="업력 조건과 '언제부터 가능한지' 안내에 쓰입니다">
-              <input
-                type="date"
-                className={inputClass}
-                value={form.foundedOn ?? ""}
-                onChange={(e) => set("foundedOn", e.target.value || null)}
-              />
-            </Field>
             <Field label="상시근로자 수">
               <input
                 type="number"
@@ -148,14 +188,15 @@ export default function Onboarding() {
                 ))}
               </select>
             </Field>
-            <Field label="업종">
-              <input
-                className={inputClass}
-                placeholder="예) 음식점업"
-                value={form.industryName ?? ""}
-                onChange={(e) => set("industryName", e.target.value || null)}
+            <div className="sm:col-span-2">
+              <ChoiceGroup
+                label="보유 인증"
+                columns={3}
+                options={CERTIFICATIONS}
+                selected={types}
+                onToggle={toggleType}
               />
-            </Field>
+            </div>
           </div>
         )}
 

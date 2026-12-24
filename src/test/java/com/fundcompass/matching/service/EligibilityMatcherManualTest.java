@@ -1,6 +1,6 @@
 package com.fundcompass.matching.service;
 
-import com.fundcompass.matching.domain.BusinessProfile;
+import com.fundcompass.matching.domain.FounderProfile;
 import com.fundcompass.matching.domain.ConditionResult;
 import com.fundcompass.matching.domain.EligibilityVerdict;
 import com.fundcompass.matching.domain.MatchResult;
@@ -38,18 +38,18 @@ class EligibilityMatcherManualTest {
     @Autowired EligibilityMatcher matcher;
 
     /** 기획서 §2의 1순위 타겟: 창업 3년 이내 소상공인 */
-    private static final BusinessProfile 소상공인 = new BusinessProfile(
-            LocalDate.of(2024, 3, 1), RevenueBand.UNDER_3, 3,
-            "경상북도", "포항시", "음식점업", "소상공인");
+    private static final FounderProfile 소상공인 = new FounderProfile(
+            null, null, LocalDate.of(2024, 3, 1), RevenueBand.UNDER_3, 3,
+            "경상북도", "포항시", "음식점업", java.util.Set.of("소상공인"));
 
     /** 2순위: 운영 중인 중소기업 */
-    private static final BusinessProfile 중소기업 = new BusinessProfile(
-            LocalDate.of(2015, 5, 20), RevenueBand.UNDER_80, 45,
-            "서울특별시", "강남구", "제조업", "중소기업");
+    private static final FounderProfile 중소기업 = new FounderProfile(
+            null, null, LocalDate.of(2015, 5, 20), RevenueBand.UNDER_80, 45,
+            "서울특별시", "강남구", "제조업", java.util.Set.of("중소기업"));
 
     /** 프로필을 거의 안 낸 비로그인 사용자 */
-    private static final BusinessProfile 최소입력 = new BusinessProfile(
-            null, null, null, "경기도", null, null, "소상공인");
+    private static final FounderProfile 최소입력 = new FounderProfile(
+            null, null, null, null, null, "경기도", null, null, java.util.Set.of("소상공인"));
 
     @Test
     @DisplayName("1,447건 전체 판정 분포 (LLM 호출 없음)")
@@ -64,7 +64,7 @@ class EligibilityMatcherManualTest {
         report("최소입력 (지역·유형만, 경기도 소상공인)", rows, 최소입력);
     }
 
-    private void report(String title, List<ProgramEligibility> rows, BusinessProfile profile) {
+    private void report(String title, List<ProgramEligibility> rows, FounderProfile profile) {
         LocalDate asOf = LocalDate.now();
         Map<EligibilityVerdict, Integer> verdicts = new EnumMap<>(EligibilityVerdict.class);
         Map<UnknownReason, Integer> reasons = new EnumMap<>(UnknownReason.class);

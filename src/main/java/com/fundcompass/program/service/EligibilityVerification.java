@@ -55,6 +55,7 @@ public final class EligibilityVerification {
         add(verdicts, "regions", extraction.regions(), source);
         add(verdicts, "industries", extraction.industries(), source);
         add(verdicts, "businessTypes", extraction.businessTypes(), source);
+        add(verdicts, "age", extraction.age(), source);
         return verdicts;
     }
 

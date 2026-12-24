@@ -13,8 +13,8 @@ const TABS: EligibilityVerdict[] = ["ELIGIBLE", "NEEDS_REVIEW", "INELIGIBLE"];
 
 const TAB_NOTE: Record<EligibilityVerdict, string> = {
   ELIGIBLE: "확인한 조건을 모두 충족했습니다.",
-  NEEDS_REVIEW: "확인한 조건은 충족했지만 공고가 명시하지 않은 조건이 있어 단정할 수 없습니다.",
-  INELIGIBLE: "조건이 명확히 맞지 않습니다. 대부분 사업장 지역이 다른 경우입니다.",
+  NEEDS_REVIEW: "맞지 않는 조건은 없지만, 입력이 비었거나 자동으로 비교하지 못한 조건이 있습니다.",
+  INELIGIBLE: "공고가 요구하는 조건과 맞지 않습니다. 공고를 열면 어떤 조건인지 볼 수 있습니다.",
 };
 
 export default function Results() {

@@ -1,6 +1,6 @@
 package com.fundcompass.matching.service;
 
-import com.fundcompass.matching.domain.BusinessProfile;
+import com.fundcompass.matching.domain.FounderProfile;
 import com.fundcompass.matching.domain.EligibilityVerdict;
 import com.fundcompass.matching.domain.RevenueBand;
 import com.fundcompass.matching.dto.ExplanationResponse;
@@ -22,9 +22,9 @@ class ExplanationManualTest {
     @Autowired MatchingService matchingService;
     @Autowired ExplanationService explanationService;
 
-    private static final BusinessProfile 소상공인 = new BusinessProfile(
-            LocalDate.of(2024, 3, 1), RevenueBand.UNDER_3, 3,
-            "경상북도", "포항시", "음식점업", "소상공인");
+    private static final FounderProfile 소상공인 = new FounderProfile(
+            null, null, LocalDate.of(2024, 3, 1), RevenueBand.UNDER_3, 3,
+            "경상북도", "포항시", "음식점업", java.util.Set.of("소상공인"));
 
     @Test
     @DisplayName("판정 유형별 설명 생성 (LLM 3회 호출)")

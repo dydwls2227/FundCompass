@@ -139,7 +139,8 @@ public class ExplanationService {
             if (c.requirement() != null) {
                 prompt.append(" | 요구: ").append(c.requirement());
             }
-            if (c.actual() != null) {
+            // 나이는 충족 여부만으로 설명할 수 있다. 외부로 나가는 개인 정보를 하나라도 줄인다
+            if (c.actual() != null && !"age".equals(c.field())) {
                 prompt.append(" | 내 값: ").append(c.actual());
             }
             prompt.append('\n');
@@ -158,7 +159,7 @@ public class ExplanationService {
             case ELIGIBLE -> "신청 가능 (확인한 조건을 모두 충족)";
             case INELIGIBLE -> "신청 불가 (미충족 조건 있음)";
             case NEEDS_REVIEW ->
-                    "확인한 조건은 모두 충족. 다만 공고가 명시하지 않은 조건이 있어 단정할 수 없음";
+                    "맞지 않는 조건은 없음. 다만 자동으로 판정하지 못한 조건이 있어 단정할 수 없음";
         };
     }
 }

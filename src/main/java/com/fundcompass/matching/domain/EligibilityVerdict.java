@@ -9,7 +9,7 @@ package com.fundcompass.matching.domain;
  *   판단 불가한 조건 존재     -> NEEDS_REVIEW
  * </pre>
  *
- * <p>⚠️ <b>실측상 대부분이 {@link #NEEDS_REVIEW}로 떨어진다.</b> 6개 조건이 모두 판정된 공고가
+ * <p>⚠️ <b>실측상 대부분이 {@link #NEEDS_REVIEW}로 떨어진다.</b> 조건이 모두 판정된 공고가
  * 1,447건 중 9건(0.6%)뿐이기 때문이다. 그래서 이 enum 하나만 보여주면 화면이 전부 "확인필요"가 된다.
  *
  * <p>실질적인 정보는 {@link MatchResult}가 함께 싣는 <b>조건별 상세</b>에 있다

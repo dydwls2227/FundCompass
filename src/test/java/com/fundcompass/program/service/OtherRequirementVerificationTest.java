@@ -26,7 +26,7 @@ class OtherRequirementVerificationTest {
             """;
 
     private EligibilityExtraction extraction(List<OtherRequirement> others) {
-        return new EligibilityExtraction(null, null, null, null, null, null, others);
+        return new EligibilityExtraction(null, null, null, null, null, null, others, null);
     }
 
     @Test

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Page } from "@/components/shell";
-import { ConditionRow, DeadlineText, VerdictBadge } from "@/components/verdict";
+import { ConditionRow, DeadlineText, VerdictBadge, isActionable, isHarmless } from "@/components/verdict";
 import { fetchExplanation, fetchProgram } from "@/lib/api";
 import { loadProfile } from "@/lib/profile";
 import type { ExplanationResponse, ProgramMatch } from "@/lib/types";
@@ -57,11 +57,10 @@ export default function ProgramDetail() {
 
   const satisfied = match.conditions.filter((c) => c.verdict === "SATISFIED");
   const violated = match.conditions.filter((c) => c.verdict === "VIOLATED");
-  const actionable = match.conditions.filter(
-    (c) => c.unknownReason === "PROFILE_MISSING" || c.unknownReason === "BAND_STRADDLES_BOUNDARY",
-  );
-  const notStated = match.conditions.filter(
-    (c) => c.verdict === "UNKNOWN" && !actionable.includes(c),
+  const actionable = match.conditions.filter(isActionable);
+  const notStated = match.conditions.filter(isHarmless);
+  const needsCheck = match.conditions.filter(
+    (c) => c.verdict === "UNKNOWN" && !isActionable(c) && !isHarmless(c),
   );
   const checkItems = match.checkItems ?? [];
 
@@ -120,6 +119,13 @@ export default function ProgramDetail() {
 
         {violated.length > 0 && <Group title="맞지 않는 조건" items={violated} />}
         {satisfied.length > 0 && <Group title="충족한 조건" items={satisfied} />}
+        {needsCheck.length > 0 && (
+          <Group
+            title="직접 확인할 조건"
+            hint="조건은 있지만 자동으로 단정할 수 없습니다. 근거와 원문을 확인해 주세요"
+            items={needsCheck}
+          />
+        )}
         {actionable.length > 0 && (
           <Group
             title="입력하면 더 정확해집니다"
@@ -130,7 +136,7 @@ export default function ProgramDetail() {
         {notStated.length > 0 && (
           <details className="mt-4 border-t border-border pt-3">
             <summary className="cursor-pointer text-xs text-ink-faint hover:text-ink-soft">
-              공고가 조건을 명시하지 않은 항목 {notStated.length}개
+              공고에 없거나 해당하지 않는 조건 {notStated.length}개
             </summary>
             <ul className="mt-1">
               {notStated.map((c) => <ConditionRow key={c.field} condition={c} />)}

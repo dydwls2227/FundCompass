@@ -66,12 +66,12 @@ public record ConditionResult(
     /**
      * 적격 판정을 막는 미상인가.
      *
-     * <p>{@link UnknownReason#NOT_STATED}만 막지 않는다 — 공고가 조건을 걸지 않았으므로
-     * 제약이 없는 것으로 본다. 나머지는 <b>조건이 존재한다는 것을 알면서</b> 값을 다루지
+     * <p>{@link UnknownReason#NOT_STATED}와 {@link UnknownReason#NOT_APPLICABLE}만 막지 않는다 —
+     * 공고가 조건을 걸지 않았거나 이 사용자에게 적용되지 않는 조건이다. 나머지는 <b>조건이 존재한다는 것을 알면서</b> 값을 다루지
      * 못하는 경우이므로 적격이라고 말할 근거가 없다.
      */
     public boolean blocksEligibility() {
         return verdict == ConditionVerdict.UNKNOWN
-                && unknownReason != UnknownReason.NOT_STATED;
+                && unknownReason.blocksEligibility();
     }
 }

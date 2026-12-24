@@ -1,6 +1,6 @@
 package com.fundcompass.matching.service;
 
-import com.fundcompass.matching.domain.BusinessProfile;
+import com.fundcompass.matching.domain.FounderProfile;
 import com.fundcompass.matching.domain.EligibilityVerdict;
 import com.fundcompass.matching.domain.MatchResult;
 import com.fundcompass.matching.dto.MatchResponse;
@@ -46,7 +46,7 @@ public class MatchingService {
      * @param limit   목록 최대 건수. 집계({@code counts})는 이 값과 무관하게 전체를 센다
      */
     @Transactional(readOnly = true)
-    public MatchResponse match(BusinessProfile profile, EligibilityVerdict verdict, int limit) {
+    public MatchResponse match(FounderProfile profile, EligibilityVerdict verdict, int limit) {
         return match(profile, null, verdict, limit);
     }
 
@@ -55,7 +55,7 @@ public class MatchingService {
      *              <b>판정과 집계({@code counts})에는 영향을 주지 않는다</b>
      */
     @Transactional(readOnly = true)
-    public MatchResponse match(BusinessProfile profile, String needs,
+    public MatchResponse match(FounderProfile profile, String needs,
                                EligibilityVerdict verdict, int limit) {
         LocalDate today = LocalDate.now();
         long started = System.currentTimeMillis();
@@ -127,7 +127,7 @@ public class MatchingService {
      * @return 자격요건이 추출되지 않은 공고면 {@code null}
      */
     @Transactional(readOnly = true)
-    public ProgramMatch matchOne(Long programId, BusinessProfile profile) {
+    public ProgramMatch matchOne(Long programId, FounderProfile profile) {
         LocalDate today = LocalDate.now();
         ProgramEligibility row = eligibilityRepository.findByProgramId(programId)
                 .filter(r -> r.getStatus() == ExtractionStatus.EXTRACTED)

@@ -8,18 +8,23 @@ export const PROVINCES = [
 ] as const;
 
 /**
- * 사업자 유형. BusinessTypeTaxonomy 가 계층으로 다루는 값을 우선 노출한다.
- * 판정률이 93.4%로 가장 높은 조건이라 이걸 고르는 것만으로 대부분의 공고가 판정된다.
+ * 사업자 유형. 규모와 형태는 서로 다른 질문이라 나눠 묻는다.
+ * 하나로 물으면 "소상공인이면서 법인"을 답할 수 없고, 판정도 형태를 모른 채 하게 된다.
  */
-export const BUSINESS_TYPES = [
+export const BUSINESS_SCALES = [
   { value: "소상공인", hint: "상시근로자 5인(제조업 10인) 미만" },
-  { value: "소공인", hint: "제조업 소상공인" },
-  { value: "소기업", hint: "" },
-  { value: "중소기업", hint: "" },
+  { value: "소기업", hint: "소상공인보다 크고 소기업 매출 기준 이하" },
+  { value: "중소기업", hint: "소기업보다 큼" },
   { value: "중견기업", hint: "" },
-  { value: "예비창업자", hint: "아직 사업자등록 전" },
+] as const;
+
+export const LEGAL_FORMS = [
   { value: "개인사업자", hint: "" },
   { value: "법인사업자", hint: "" },
+] as const;
+
+export const CERTIFICATIONS = [
+  { value: "벤처기업", hint: "" },
   { value: "사회적기업", hint: "" },
   { value: "협동조합", hint: "" },
 ] as const;

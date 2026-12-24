@@ -71,6 +71,10 @@ public class ProgramEligibility {
     @Column(name = "unverified_other_indexes", length = 100)
     private String unverifiedOtherIndexes;
 
+    /** 원문에 나이 문구가 있는가. {@code null}이면 아직 훑지 않았다. 나이를 추출한 행에서는 쓰지 않는다 */
+    @Column(name = "age_mentioned")
+    private Boolean ageMentioned;
+
     @Column(name = "extracted_at")
     private LocalDateTime extractedAt;
 
@@ -172,6 +176,10 @@ public class ProgramEligibility {
         this.unverifiedFields = join(unverifiedFields);
         this.unverifiedOtherIndexes = joinIndexes(unverifiedOtherIndexes);
         return this;
+    }
+
+    public void markAgeMentioned(boolean mentioned) {
+        this.ageMentioned = mentioned;
     }
 
     private static String joinIndexes(List<Integer> indexes) {

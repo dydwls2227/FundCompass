@@ -9,7 +9,12 @@ export type UnknownReason =
   | "EVIDENCE_UNTRUSTED"      // 근거 신뢰 불가 — 할 일 없음
   | "PROFILE_MISSING"         // 사용자가 값을 안 냄 — 입력하면 해소
   | "NOT_NORMALIZABLE"        // 우리가 해석 못함 — 할 일 없음
-  | "BAND_STRADDLES_BOUNDARY"; // 매출 구간이 경계를 걸침 — 입력하면 해소
+  | "BAND_STRADDLES_BOUNDARY" // 매출 구간이 경계를 걸침 — 입력하면 해소
+  | "NOT_FOUNDED_YET"         // 창업 전이라 비교할 값이 없음 — 공고에 확인
+  | "NOT_APPLICABLE"          // 창업 전이라 적용되지 않는 조건 — 할 일 없음
+  | "NEEDS_EXCEPTION_CHECK"   // 병역 연장·공고일 기준 등 예외 확인 필요
+  | "SOURCE_INVALID"          // 출처에 등록된 값이 비정상
+  | "NOT_EXTRACTED";          // 아직 뽑지 않은 조건
 
 export type RevenueBand =
   | "UNDER_1" | "UNDER_3" | "UNDER_10" | "UNDER_30"
@@ -68,14 +73,19 @@ export interface ExplanationResponse {
   note: string | null;
 }
 
+export type FounderStage = "PRE_FOUNDER" | "FOUNDED";
+
 export interface Profile {
+  /** 대표자 생년월 "1995-03". 일은 받지 않는다 */
+  birthYearMonth?: string | null;
+  founderStage?: FounderStage | null;
   foundedOn?: string | null;
   revenueBand?: RevenueBand | null;
   employeeCount?: number | null;
   province?: string | null;
   city?: string | null;
   industryName?: string | null;
-  businessType?: string | null;
+  businessTypes?: string[];
   /** 필요한 자금을 자유롭게 쓴 문장. 판정에는 쓰이지 않고 결과 순서에만 쓰인다 */
   needs?: string | null;
 }
