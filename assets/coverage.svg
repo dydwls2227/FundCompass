@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="240" viewBox="0 0 880 240">
+<defs>
+<style>text{font-family:'PFT', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif}.a{font-size:12.5px;font-weight:700;fill:#059669;letter-spacing:1.6px}.b{font-size:21px;font-weight:700;fill:#0F172A}.c{font-size:15px;font-weight:700;fill:#0F172A}.d{font-size:13px;font-weight:700;fill:#475569}.e{font-size:13px;font-weight:700;fill:#065F46}.f{font-size:12.5px;font-weight:600;fill:#065F46;text-anchor:middle}</style>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+<circle cx="2" cy="2" r="1.1" fill="#E2E8F0"/>
+</pattern>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="140%">
+<feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.07"/>
+</filter>
+</defs>
+<rect x="0.75" y="0.75" width="878.5" height="238.5" rx="22" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+<rect x="0.75" y="0.75" width="878.5" height="238.5" rx="22" fill="url(#dots)"/>
+<text x="36" y="46" class="a">TEXT COVERAGE</text>
+<text x="36" y="77" class="b">HWP 파서를 더해 공고 본문 확보율 개선</text>
+<text x="36" y="128" class="c">PDF 파서만</text>
+<rect x="236" y="112" width="440" height="22" rx="6" fill="#F1F5F9"/>
+<rect x="236" y="112" width="242" height="22" rx="6" fill="#CBD5E1"/>
+<text x="488" y="128" class="d">55%</text>
+<text x="36" y="178" class="c">PDF + HWP 파서</text>
+<rect x="236" y="162" width="440" height="22" rx="6" fill="#F1F5F9"/>
+<rect x="236" y="162" width="420.6" height="22" rx="6" fill="#059669"/>
+<text x="666.6" y="178" class="e">95.6% · 1,447 / 1,514건</text>
+<rect x="36" y="198" width="316.5" height="28" rx="14" fill="#ECFDF5" stroke="#ECFDF5" stroke-width="1"/>
+<text x="194.2" y="216.5" class="f">원인 추적: 공고 첨부파일의 상당수가 PDF가 아닌 HWP</text>
+</svg>

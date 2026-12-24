@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="440" viewBox="0 0 880 440"><defs>
+<style>text{font-family:'PFT', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif}.a{font-size:12.5px;font-weight:700;fill:#059669;letter-spacing:1.6px}.b{font-size:21px;font-weight:700;fill:#0F172A}.c{font-size:16.5px;font-weight:700;fill:#0F172A}.d{font-size:13.5px;font-weight:500;fill:#475569}.e{font-size:13.5px;font-weight:700;fill:#FFFFFF;text-anchor:middle}.f{font-size:16.5px;font-weight:700;fill:#065F46}.g{font-size:12.5px;font-weight:700;fill:#475569;text-anchor:middle}.h{font-size:13px;font-weight:500;fill:#475569}.i{font-size:16.5px;font-weight:700;fill:#FFFFFF}.j{font-size:13.5px;font-weight:500;fill:#E0E7FF}.k{font-size:14px;font-weight:800;fill:#059669}.l{font-size:12.5px;font-weight:600;fill:#475569;text-anchor:end}.m{font-size:14px;font-weight:800;fill:#D97706}.n{font-size:14px;font-weight:800;fill:#475569}.o{font-size:12.5px;font-weight:500;fill:#475569}</style>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+<circle cx="2" cy="2" r="1.1" fill="#E2E8F0"/>
+</pattern>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="140%">
+<feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.07"/>
+</filter>
+<marker id="ah0" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+<path d="M0.5,0.8 L9.5,5 L0.5,9.2 Z" fill="#059669"/>
+</marker>
+<marker id="ah1" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0.5,0.8 L9.5,5 L0.5,9.2 Z" fill="#D97706"/></marker></defs>
+<rect x="0.75" y="0.75" width="878.5" height="438.5" rx="22" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/><rect x="0.75" y="0.75" width="878.5" height="438.5" rx="22" fill="url(#dots)"/>
+<text x="36" y="46" class="a">CONSULTATION (RAG)</text><text x="36" y="77" class="b">신청할 수 없는 공고를 거른 뒤에 찾는다</text>
+<rect x="36" y="110" width="240" height="84" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5 4"/><text x="52" y="147.5" class="c">질문 + 프로필</text><text x="52" y="168.7" class="h">저장하지 않음</text>
+<rect x="320" y="110" width="240" height="84" rx="14" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" filter="url(#sh)"/><text x="336" y="147.5" class="f">규칙 엔진 판정</text><text x="336" y="168.7" class="h">신청 불가 공고 제외</text>
+<circle cx="342" cy="110" r="13" fill="#059669"/><text x="342" y="114.9" class="e">1</text>
+<rect x="604" y="110" width="240" height="84" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" filter="url(#sh)"/><text x="620" y="147.5" class="c">문단 검색</text><text x="620" y="168.7" class="h">남은 공고 안에서만 · pgvector</text>
+<circle cx="626" cy="110" r="13" fill="#059669"/><text x="626" y="114.9" class="e">2</text>
+<rect x="604" y="258" width="240" height="84" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5" filter="url(#sh)"/><text x="620" y="295.5" class="c">LLM 답변 + 인용</text><text x="620" y="316.7" class="h">찾은 문단만 보고 작성</text>
+<circle cx="626" cy="258" r="13" fill="#059669"/><text x="626" y="262.9" class="e">3</text>
+<rect x="320" y="258" width="240" height="84" rx="14" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" filter="url(#sh)"/><text x="336" y="295.5" class="f">인용 대조</text><text x="336" y="316.7" class="h">원문에 글자 그대로 있는가</text>
+<circle cx="342" cy="258" r="13" fill="#059669"/><text x="342" y="262.9" class="e">4</text>
+<path d="M278,152 L318,152" fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah0)"/>
+<path d="M562,152 L602,152" fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah0)"/>
+<path d="M724,196 L724,243" fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah0)"/>
+<path d="M602,300 L562,300" fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah0)"/>
+<rect x="36" y="246" width="212" height="44" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.2"/><text x="52" y="273" class="k">있음 → 답변 + 근거</text>
+<rect x="36" y="310" width="212" height="44" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2"/><text x="52" y="337" class="m">없음 → 원문만 표시</text>
+<path d="M318,284 L286,284 L286,268 L251,268" fill="none" stroke="#059669" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah0)"/>
+<path d="M318,316 L286,316 L286,332 L251,332" fill="none" stroke="#D97706" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah1)"/>
+<text x="36" y="404" class="o">* 관련 문단이 없으면 LLM을 부르지 않고 "찾지 못했다"고 답한다</text></svg>

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="560" viewBox="0 0 880 560">
+<defs>
+<style>text{font-family:'PFT', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif}.a{font-size:12.5px;font-weight:700;fill:#059669;letter-spacing:1.6px}.b{font-size:21px;font-weight:700;fill:#0F172A}.c{font-size:16.5px;font-weight:700;fill:#0F172A}.d{font-size:13.5px;font-weight:500;fill:#475569}.e{font-size:13.5px;font-weight:700;fill:#FFFFFF;text-anchor:middle}.f{font-size:16.5px;font-weight:700;fill:#065F46}.g{font-size:12.5px;font-weight:700;fill:#475569;text-anchor:middle}.h{font-size:13px;font-weight:500;fill:#475569}.i{font-size:16.5px;font-weight:700;fill:#FFFFFF}.j{font-size:13.5px;font-weight:500;fill:#E0E7FF}.k{font-size:14px;font-weight:800;fill:#059669}.l{font-size:12.5px;font-weight:600;fill:#475569;text-anchor:end}.m{font-size:14px;font-weight:800;fill:#D97706}.n{font-size:14px;font-weight:800;fill:#475569}.o{font-size:12.5px;font-weight:500;fill:#475569}</style>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+<circle cx="2" cy="2" r="1.1" fill="#E2E8F0"/>
+</pattern>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="140%">
+<feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.07"/>
+</filter>
+<marker id="ah0" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+<path d="M0.5,0.8 L9.5,5 L0.5,9.2 Z" fill="#059669"/>
+</marker>
+</defs>
+<rect x="0.75" y="0.75" width="878.5" height="558.5" rx="22" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+<rect x="0.75" y="0.75" width="878.5" height="558.5" rx="22" fill="url(#dots)"/>
+<text x="36" y="46" class="a">DATA PIPELINE</text>
+<text x="36" y="77" class="b">흩어진 공고를 '판정할 수 있는 조건'으로</text>
+<rect x="36" y="104" width="240" height="84" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" filter="url(#sh)"/>
+<text x="52" y="141.5" class="c">공고 수집</text>
+<text x="52" y="162.7" class="d">기업마당 1,514 · 온통청년 439건</text>
+<circle cx="58.0" cy="104.0" r="13" fill="#059669"/>
+<text x="58" y="108.9" class="e">1</text>
+<rect x="320" y="104" width="240" height="84" rx="14" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" filter="url(#sh)"/>
+<text x="336" y="141.5" class="f">본문 추출</text>
+<text x="336" y="162.7" class="d">PDF 파서 + HWP 파서</text>
+<circle cx="342.0" cy="104.0" r="13" fill="#059669"/>
+<text x="342" y="108.9" class="e">2</text>
+<rect x="604" y="104" width="240" height="84" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" filter="url(#sh)"/>
+<text x="620" y="141.5" class="c">본문 확보</text>
+<text x="620" y="162.7" class="d">기업마당 1,447건 · 95.6%</text>
+<circle cx="626.0" cy="104.0" r="13" fill="#059669"/>
+<text x="626" y="108.9" class="e">3</text>
+<path d="M278.0,146.0 L318.0,146.0" fill="none" stroke="#059669" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah0)"/>
+<path d="M562.0,146.0 L602.0,146.0" fill="none" stroke="#059669" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah0)"/>
+<rect x="370.5" y="198" width="139" height="24" rx="12" fill="#F1F5F9" stroke="#F1F5F9" stroke-width="1"/>
+<text x="440" y="214.5" class="g">PDF만 파싱할 땐 55%</text>
+<rect x="604" y="252" width="240" height="84" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2" filter="url(#sh)"/>
+<text x="620" y="289.9" class="c">자격 조건 추출</text>
+<text x="620" y="310.4" class="h">원문과 대조해 검증</text>
+<circle cx="626.0" cy="252.0" r="13" fill="#059669"/>
+<text x="626" y="256.9" class="e">4</text>
+<rect x="320" y="252" width="240" height="84" rx="14" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" filter="url(#sh)"/>
+<text x="336" y="289.9" class="f">판정 조건 구조화</text>
+<text x="336" y="310.4" class="h">조건 4,188개</text>
+<circle cx="342.0" cy="252.0" r="13" fill="#059669"/>
+<text x="342" y="256.9" class="e">5</text>
+<rect x="36" y="252" width="240" height="84" rx="14" fill="#F0FDFA" stroke="#E2E8F0" stroke-width="1.5" filter="url(#sh)"/>
+<text x="52" y="289.9" class="c">PostgreSQL + pgvector</text>
+<text x="52" y="310.4" class="h">정형 조건 + 벡터 검색을 한 DB에서</text>
+<circle cx="58.0" cy="252.0" r="13" fill="#059669"/>
+<text x="58" y="256.9" class="e">6</text>
+<path d="M724.0,190.0 L724.0,250.0" fill="none" stroke="#059669" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah0)"/>
+<path d="M602.0,294.0 L562.0,294.0" fill="none" stroke="#059669" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah0)"/>
+<path d="M318.0,294.0 L278.0,294.0" fill="none" stroke="#059669" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah0)"/>
+<rect x="36" y="410" width="240" height="84" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="52" y="447.5" class="c">창업자 프로필</text>
+<text x="52" y="468.7" class="d">나이 · 지역 · 창업 단계 등</text>
+<rect x="320" y="410" width="240" height="84" rx="14" fill="#059669" stroke="#059669" stroke-width="1.5"/>
+<text x="336" y="447.5" class="i">규칙 엔진 판정</text>
+<text x="336" y="468.7" class="j">근거가 코드로 추적·재현됨</text>
+<path d="M278.0,452.0 L318.0,452.0" fill="none" stroke="#059669" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah0)"/>
+<path d="M156.0,338.0 L156.0,372.0 L440.0,372.0 L440.0,408.0" fill="none" stroke="#059669" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah0)"/>
+<rect x="604" y="398" width="240" height="32" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.2"/>
+<text x="622" y="419.5" class="k">충족</text>
+<text x="826" y="419" class="l">근거와 함께</text>
+<rect x="604" y="438" width="240" height="32" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.2"/>
+<text x="622" y="459.5" class="m">확인필요</text>
+<text x="826" y="459" class="l">기계 판단 불가 조건</text>
+<rect x="604" y="478" width="240" height="32" rx="10" fill="#F1F5F9" stroke="#475569" stroke-width="1.2"/>
+<text x="622" y="499.5" class="n">미충족</text>
+<text x="826" y="499" class="l">근거와 함께</text>
+<path d="M562.0,452.0 L600.0,452.0" fill="none" stroke="#059669" stroke-width="2.0" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ah0)"/>
+<text x="36" y="534" class="o">* '확인필요' — 기계가 판단할 수 없는 조건을 충족·미충족에 억지로 밀어 넣지 않기 위한 세 번째 답</text>
+</svg>
