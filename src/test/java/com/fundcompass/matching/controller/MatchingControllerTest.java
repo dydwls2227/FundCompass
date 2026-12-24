@@ -1,5 +1,12 @@
 package com.fundcompass.matching.controller;
 
+import com.fundcompass.program.domain.DeadlineType;
+import com.fundcompass.program.domain.Program;
+import com.fundcompass.program.domain.ProgramEligibility;
+import com.fundcompass.program.domain.ProgramSource;
+import com.fundcompass.program.repository.ProgramEligibilityRepository;
+import com.fundcompass.program.repository.ProgramRepository;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,7 +15,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
+
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -16,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * F3 → F4 엔드포인트를 실제 HTTP로 검사한다. LLM 호출 0회, DB의 1,447건을 그대로 쓴다.
+ * F3 → F4 엔드포인트를 실제 HTTP로 검사한다. LLM 호출 0회, DB가 비어 있어도 통과한다(CI).
  *
  * <p>컨트롤러가 이 프로젝트의 첫 API 표면이라 직렬화·검증이 실제로 도는지 확인이 필요하다.
  * 특히 {@code ConditionResult}의 record 중첩과 enum 직렬화는 컴파일만으로는 알 수 없다.
@@ -25,6 +37,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class MatchingControllerTest {
 
     @Autowired WebApplicationContext context;
+    @Autowired ProgramRepository programRepository;
+    @Autowired ProgramEligibilityRepository eligibilityRepository;
 
     private MockMvc mockMvc() {
         return MockMvcBuilders.webAppContextSetup(context).build();
@@ -42,24 +56,40 @@ class MatchingControllerTest {
             """;
 
     @Test
+    @Transactional
     @DisplayName("적격 공고를 마감 임박순으로 내려준다")
     void 적격_조회() throws Exception {
-        MvcResult result = mockMvc().perform(post("/api/matches")
+        LocalDate today = LocalDate.now();
+        적격_공고("테스트 공고 늦은 마감", today.plusDays(2));
+        적격_공고("테스트 공고 빠른 마감", today.plusDays(1));
+
+        String body = mockMvc().perform(post("/api/matches")
                         .param("verdict", "ELIGIBLE")
-                        .param("limit", "5")
+                        .param("limit", "100")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(소상공인))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.verdict").value("ELIGIBLE"))
                 .andExpect(jsonPath("$.counts.ELIGIBLE").exists())
-                .andExpect(jsonPath("$.items[0].name").exists())
                 .andExpect(jsonPath("$.items[0].conditions").isArray())
-                .andReturn();
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
-        System.out.println("=".repeat(78));
-        System.out.println(result.getResponse().getContentAsString()
-                .replaceAll("(\\{\"programId)", "\n  $1"));
-        System.out.println("=".repeat(78));
+        List<String> names = JsonPath.read(body, "$.items[*].name");
+        assertThat(names).containsSubsequence("테스트 공고 빠른 마감", "테스트 공고 늦은 마감");
+    }
+
+    /** 위 소상공인 프로필이 지역과 유형을 모두 충족하는 공고. 테스트가 끝나면 롤백된다 */
+    private void 적격_공고(String name, LocalDate endDate) {
+        Program program = programRepository.save(Program.builder()
+                .source(ProgramSource.BIZINFO).sourceId("TEST-" + name).name(name)
+                .deadlineType(DeadlineType.FIXED_PERIOD).applyEndDate(endDate).build());
+        eligibilityRepository.save(ProgramEligibility.succeeded(program.getId(), """
+                {
+                  "age": {"status": "UNKNOWN", "minInclusive": true, "maxInclusive": true},
+                  "regions": {"status": "SPECIFIED", "values": ["경상북도"], "evidence": "경상북도 소재"},
+                  "businessTypes": {"status": "SPECIFIED", "values": ["소상공인"], "evidence": "소상공인 대상"}
+                }
+                """, "test", "test", 0, 0, List.of(), List.of()));
     }
 
     @Test
