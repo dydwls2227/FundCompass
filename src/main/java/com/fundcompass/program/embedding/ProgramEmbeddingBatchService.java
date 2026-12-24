@@ -92,7 +92,7 @@ public class ProgramEmbeddingBatchService {
                 embedded += chunk.size();
                 log.info("공고 임베딩 {}/{}", embedded, batch.size());
             } catch (Exception e) {
-                if (isQuota(e)) {
+                if (GeminiEmbeddingClient.isQuota(e)) {
                     // 저장하지 않은 건은 해시가 그대로라 다음 실행에서 이어진다
                     log.warn("쿼터 소진 - 배치 중단: {}", e.getMessage());
                     quotaExceeded = true;
@@ -103,23 +103,6 @@ public class ProgramEmbeddingBatchService {
             sleep();
         }
         return new BatchResult(embedded, targets.size() - embedded, quotaExceeded);
-    }
-
-    private boolean isQuota(Exception exception) {
-        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
-            String message = cause.getMessage();
-            if (message != null) {
-                String lower = message.toLowerCase();
-                if (lower.contains("429") || lower.contains("resource_exhausted")
-                        || lower.contains("quota") || lower.contains("rate limit")) {
-                    return true;
-                }
-            }
-            if (cause.getCause() == cause) {
-                break;
-            }
-        }
-        return false;
     }
 
     private void sleep() {

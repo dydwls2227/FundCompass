@@ -43,7 +43,7 @@ public class ProgramEmbeddingRepository {
                        content_hash = EXCLUDED.content_hash,
                        embedded_at = EXCLUDED.embedded_at
                 """,
-                programId, toVectorLiteral(embedding), modelId, contentHash,
+                programId, VectorLiteral.of(embedding), modelId, contentHash,
                 Timestamp.valueOf(LocalDateTime.now()));
     }
 
@@ -64,7 +64,7 @@ public class ProgramEmbeddingRepository {
                 "SELECT program_id, 1 - (embedding <=> ?::vector) FROM program_embedding"
                         + " WHERE program_id = ANY(?)",
                 ps -> {
-                    ps.setString(1, toVectorLiteral(query));
+                    ps.setString(1, VectorLiteral.of(query));
                     Array ids = ps.getConnection().createArrayOf("bigint", programIds.toArray());
                     ps.setArray(2, ids);
                 },
@@ -77,17 +77,5 @@ public class ProgramEmbeddingRepository {
     public long count() {
         Long count = jdbcTemplate.queryForObject("SELECT count(*) FROM program_embedding", Long.class);
         return count == null ? 0 : count;
-    }
-
-    /** pgvector 텍스트 표현 {@code [0.1,0.2,...]} */
-    static String toVectorLiteral(float[] vector) {
-        StringBuilder sb = new StringBuilder(vector.length * 10).append('[');
-        for (int i = 0; i < vector.length; i++) {
-            if (i > 0) {
-                sb.append(',');
-            }
-            sb.append(vector[i]);
-        }
-        return sb.append(']').toString();
     }
 }

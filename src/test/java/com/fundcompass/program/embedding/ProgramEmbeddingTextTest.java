@@ -31,7 +31,7 @@ class ProgramEmbeddingTextTest {
     @Test
     @DisplayName("pgvector 텍스트 표현")
     void 벡터_리터럴() {
-        assertThat(ProgramEmbeddingRepository.toVectorLiteral(new float[]{0.5f, -1.0f, 0.25f}))
+        assertThat(VectorLiteral.of(new float[]{0.5f, -1.0f, 0.25f}))
                 .isEqualTo("[0.5,-1.0,0.25]");
     }
 }

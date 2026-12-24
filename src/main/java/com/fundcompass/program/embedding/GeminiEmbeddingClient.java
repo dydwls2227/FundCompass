@@ -75,6 +75,24 @@ public class GeminiEmbeddingClient {
         return vectors;
     }
 
+    /** 호출 한도(429)에 걸린 것인가. 저장하지 않은 것부터 나중에 이어 가면 된다 */
+    public static boolean isQuota(Exception exception) {
+        for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
+            String message = cause.getMessage();
+            if (message != null) {
+                String lower = message.toLowerCase();
+                if (lower.contains("429") || lower.contains("resource_exhausted")
+                        || lower.contains("quota") || lower.contains("rate limit")) {
+                    return true;
+                }
+            }
+            if (cause.getCause() == cause) {
+                break;
+            }
+        }
+        return false;
+    }
+
     private float[] toArray(List<Float> values) {
         if (values.size() != dimensions) {
             throw new IllegalStateException(

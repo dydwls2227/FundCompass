@@ -56,7 +56,7 @@ public final class ProgramEmbeddingText {
         return (b == null || b.isBlank()) ? a : a + " > " + b;
     }
 
-    static String stripHtml(String html) {
+    public static String stripHtml(String html) {
         if (html == null || html.isBlank()) {
             return null;
         }
