@@ -28,7 +28,7 @@ class ProgramEligibilityJsonbTest {
         repository.flush();
 
         repository.save(ProgramEligibility.succeeded(
-                PROGRAM_ID, JSON, "v1", "gemini-2.5-flash", 4415, 12103, List.of()));
+                PROGRAM_ID, JSON, "v1", "gemini-2.5-flash", 4415, 12103, List.of(), List.of()));
         entityManager.flush();
         entityManager.clear();
 
