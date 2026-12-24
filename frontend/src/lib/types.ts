@@ -39,7 +39,7 @@ export interface CheckItem {
   mustHave: boolean;
 }
 
-export type ProgramSource = "BIZINFO" | "YOUTH_CENTER";
+export type ProgramSource = "BIZINFO" | "YOUTH";
 /** 조건을 얻은 방법. LLM_DOCUMENT는 공고문 인용, API_FIELD는 출처에 등록된 값이다 */
 export type ExtractionMethod = "LLM_DOCUMENT" | "API_FIELD";
 

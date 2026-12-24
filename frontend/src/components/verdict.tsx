@@ -24,7 +24,7 @@ export function VerdictBadge({ verdict }: { verdict: EligibilityVerdict }) {
 
 export const SOURCE_LABEL: Record<ProgramSource, string> = {
   BIZINFO: "기업마당",
-  YOUTH_CENTER: "온통청년",
+  YOUTH: "온통청년",
 };
 
 /** 사용자가 값을 입력하면 해소되는 미상 */
