@@ -66,6 +66,11 @@ fundcompass:
     model: ${GEMINI_EXPLAIN_MODEL:gemini-2.5-flash}
     max-output-tokens: 1024
 
+  # 상담(RAG). 답변과 질문 임베딩에는 explanation.api-key 를 쓴다. 비어 있으면 상담만 꺼진다
+  chat:
+    min-similarity: ${CHAT_MIN_SIMILARITY:0.55}
+    requests-per-minute: ${CHAT_REQUESTS_PER_MINUTE:10}
+
   # F6 니즈 랭킹 — 판정과 무관하게 적격·확인필요 공고의 순서만 정한다.
   # 공고 임베딩(공개 문서)은 추출용 키, 니즈 문장(사용자 데이터)은 설명용 키를 쓴다.
   # query-api-key 가 비어 있으면 랭킹 없이 마감 임박순으로 동작한다.

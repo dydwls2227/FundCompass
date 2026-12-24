@@ -35,7 +35,13 @@ export interface ConditionResult {
 export interface CheckItem {
   summary: string;
   evidence: string | null;
+  /** 갖춰야만 신청할 수 있는 자격. 남아 있으면 신청 가능으로 판정하지 않는다 */
+  mustHave: boolean;
 }
+
+export type ProgramSource = "BIZINFO" | "YOUTH_CENTER";
+/** 조건을 얻은 방법. LLM_DOCUMENT는 공고문 인용, API_FIELD는 출처에 등록된 값이다 */
+export type ExtractionMethod = "LLM_DOCUMENT" | "API_FIELD";
 
 export interface ProgramMatch {
   programId: number;
@@ -54,6 +60,10 @@ export interface ProgramMatch {
   checkItems?: CheckItem[];
   /** 니즈 문장과의 유사도(0~1). 순서에만 쓰이고 판정과 무관하다 */
   relevance?: number | null;
+  source: ProgramSource;
+  /** 출처에서 마지막으로 확인한 시각 */
+  lastVerifiedAt: string | null;
+  method: ExtractionMethod;
 }
 
 export interface MatchResponse {
@@ -64,6 +74,34 @@ export interface MatchResponse {
   excludedClosed: number;
   /** true면 items가 니즈 유사도순이다 */
   rankedByNeeds?: boolean;
+  /** 판정 기준일 */
+  asOf: string;
+  ruleVersion: string;
+}
+
+export type ChatStatus = "ANSWERED" | "NO_CANDIDATE" | "NO_EVIDENCE" | "SOURCE_ONLY" | "UNAVAILABLE";
+
+export interface ChatMessage {
+  role: "USER" | "ASSISTANT";
+  content: string;
+}
+
+/** 서버가 원문과 대조를 마친 인용 */
+export interface Citation {
+  /** 0이면 공고문이 아니라 판정 결과다 */
+  chunkId: number;
+  programId: number;
+  programName: string;
+  heading: string | null;
+  quote: string;
+}
+
+export interface ChatResponse {
+  status: ChatStatus;
+  answer: string;
+  programs: ProgramMatch[];
+  citations: Citation[];
+  asOf: string;
 }
 
 export interface ExplanationResponse {

@@ -23,7 +23,7 @@ export function Page({ children }: { children: ReactNode }) {
       <Header />
       <main className="mx-auto max-w-3xl px-5 pb-24 pt-7">{children}</main>
       <footer className="border-t border-border px-5 py-6 text-center text-xs leading-relaxed text-ink-faint">
-        공고 정보 출처: 기업마당 · 판정 결과는 참고용이며 최종 자격은 공고문 원문을 확인하세요
+        공고 정보 출처: 기업마당 · 온통청년 · 판정 결과는 참고용이며 최종 자격은 공고문 원문을 확인하세요
       </footer>
     </>
   );

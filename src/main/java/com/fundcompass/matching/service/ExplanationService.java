@@ -91,7 +91,7 @@ public class ExplanationService {
      * 경로이므로, 판정에 실제로 쓰인 조건만 넣고 공고 원문과 프로필 원본은 넣지 않는다.
      * 매출도 구간 이름만 나간다(F13).
      */
-    String buildPrompt(ProgramMatch match) {
+    public String buildPrompt(ProgramMatch match) {
         StringBuilder prompt = new StringBuilder();
         prompt.append("[공고] ").append(match.name()).append('\n');
         prompt.append("[판정] ").append(verdictLabel(match.verdict())).append('\n');

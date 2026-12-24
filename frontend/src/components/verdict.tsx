@@ -1,4 +1,4 @@
-import type { ConditionResult, EligibilityVerdict, UnknownReason } from "@/lib/types";
+import type { ConditionResult, EligibilityVerdict, ExtractionMethod, ProgramSource, UnknownReason } from "@/lib/types";
 
 export const VERDICT_LABEL: Record<EligibilityVerdict, string> = {
   ELIGIBLE: "신청 가능",
@@ -22,6 +22,11 @@ export function VerdictBadge({ verdict }: { verdict: EligibilityVerdict }) {
   );
 }
 
+export const SOURCE_LABEL: Record<ProgramSource, string> = {
+  BIZINFO: "기업마당",
+  YOUTH_CENTER: "온통청년",
+};
+
 /** 사용자가 값을 입력하면 해소되는 미상 */
 export function isActionable(c: ConditionResult): boolean {
   return c.unknownReason === "PROFILE_MISSING" || c.unknownReason === "BAND_STRADDLES_BOUNDARY";
@@ -43,7 +48,7 @@ const UNKNOWN_LABEL: Record<UnknownReason, string> = {
   NOT_FOUNDED_YET: "예비창업자 신청 가능 여부 확인 필요",
   NEEDS_EXCEPTION_CHECK: "예외 규정이나 기준일 확인 필요",
   SOURCE_INVALID: "등록된 값이 비정상이라 원문 확인 필요",
-  NOT_EXTRACTED: "나이 조건이 있을 수 있어 원문 확인 필요",
+  NOT_EXTRACTED: "아직 확인하지 못한 조건이라 원문 확인 필요",
 };
 
 /**
@@ -52,7 +57,9 @@ const UNKNOWN_LABEL: Record<UnknownReason, string> = {
  * 미상을 두 갈래로 나눠 보여준다. 공고가 조건을 걸지 않은 것(대다수)은 사용자가
  * 할 일이 없으므로 조용히 표시하고, 프로필이 비어서 못 본 것만 행동을 요구한다.
  */
-export function ConditionRow({ condition }: { condition: ConditionResult }) {
+export function ConditionRow({
+  condition, method = "LLM_DOCUMENT",
+}: { condition: ConditionResult; method?: ExtractionMethod }) {
   const needsCheck = condition.verdict === "UNKNOWN" && !isHarmless(condition);
 
   const mark =
@@ -103,7 +110,7 @@ export function ConditionRow({ condition }: { condition: ConditionResult }) {
         {condition.evidence && (
           <details className="mt-1.5">
             <summary className="cursor-pointer text-xs text-ink-faint hover:text-ink-soft">
-              공고문 근거 보기
+              {method === "API_FIELD" ? "온통청년 등록 정보 보기" : "공고문 근거 보기"}
             </summary>
             <blockquote className="mt-1.5 border-l-2 border-border pl-3 text-xs leading-relaxed whitespace-pre-line text-ink-soft">
               {condition.evidence}

@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { Chat } from "@/components/chat";
 import { Page } from "@/components/shell";
-import { DeadlineText, VERDICT_LABEL, VerdictBadge } from "@/components/verdict";
+import { DeadlineText, SOURCE_LABEL, VERDICT_LABEL, VerdictBadge } from "@/components/verdict";
 import { fetchMatches } from "@/lib/api";
 import { loadProfile } from "@/lib/profile";
 import type { EligibilityVerdict, MatchResponse, Profile } from "@/lib/types";
@@ -58,6 +59,19 @@ export default function Results() {
           조건 수정
         </Link>
       </div>
+
+      {profile && (
+        <section className="mb-6 rounded-2xl border border-border bg-surface p-5">
+          <h2 className="text-sm font-semibold text-ink">어떤 지원이 필요하세요?</h2>
+          <p className="mt-0.5 text-xs text-ink-faint">
+            신청 불가 공고를 뺀 나머지에서 공고문을 찾아 답해요.
+          </p>
+          <Chat
+            profile={profile}
+            examples={["사무실 공간을 지원받을 수 있어?", "시제품 만들 돈이 필요해", "창업 교육 있어?"]}
+          />
+        </section>
+      )}
 
       <div role="tablist" aria-label="판정별 결과" className="mb-4 grid grid-cols-3 gap-2">
         {TABS.map((v) => {
@@ -115,6 +129,7 @@ export default function Results() {
                   <VerdictBadge verdict={m.verdict} />
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-faint">
+                  <span>{SOURCE_LABEL[m.source]}</span>
                   {m.institution && <span>{m.institution}</span>}
                   <DeadlineText daysLeft={m.daysLeft} endDate={m.applyEndDate} closed={m.closed} />
                   <span>근거 {m.judgedCount}개 조건</span>
