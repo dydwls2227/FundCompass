@@ -49,5 +49,31 @@ public enum UnknownReason {
      * (예: 매출 {@code 1억~3억} 프로필 vs {@code 2억 이하} 조건).
      * 개인정보 최소 수집(F13)을 위해 매출을 구간으로 받은 것의 대가다.
      */
-    BAND_STRADDLES_BOUNDARY
+    BAND_STRADDLES_BOUNDARY,
+
+    /** 창업 전이라 업력·매출·고용과 비교할 값이 없는데, 공고가 예비창업자를 받는지도 알 수 없다 */
+    NOT_FOUNDED_YET,
+
+    /**
+     * 창업 전이라 이 조건이 적용되지 않는다. 공고가 예비창업자를 받는다고 밝힌 경우다.
+     * {@link #NOT_STATED}와 함께 <b>적격을 막지 않는</b> 이유다.
+     */
+    NOT_APPLICABLE,
+
+    /**
+     * 숫자만 보면 벗어나지만 예외가 있어 단정할 수 없다.
+     * 병역 기간만큼 나이 상한을 늘려 주는 공고, 공고일을 기준으로 세는 공고 등이다.
+     */
+    NEEDS_EXCEPTION_CHECK,
+
+    /** 출처가 준 값 자체가 비정상이다 (온통청년의 "0세 ~ 0세" 등). 조건 없음으로 읽으면 안 된다 */
+    SOURCE_INVALID,
+
+    /** 이 조건을 뽑기 전에 저장된 행이다. "공고에 없음"과 구분한다 */
+    NOT_EXTRACTED;
+
+    /** 이 미상이 있으면 적격이라고 말할 수 없는가 */
+    public boolean blocksEligibility() {
+        return this != NOT_STATED && this != NOT_APPLICABLE;
+    }
 }

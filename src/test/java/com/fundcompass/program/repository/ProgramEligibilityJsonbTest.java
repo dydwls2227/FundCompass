@@ -3,6 +3,7 @@ package com.fundcompass.program.repository;
 import com.fundcompass.program.domain.ProgramEligibility;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -10,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+@Tag("manual")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class ProgramEligibilityJsonbTest {
 
@@ -28,7 +30,7 @@ class ProgramEligibilityJsonbTest {
         repository.flush();
 
         repository.save(ProgramEligibility.succeeded(
-                PROGRAM_ID, JSON, "v1", "gemini-2.5-flash", 4415, 12103, List.of()));
+                PROGRAM_ID, JSON, "v1", "gemini-2.5-flash", 4415, 12103, List.of(), List.of()));
         entityManager.flush();
         entityManager.clear();
 

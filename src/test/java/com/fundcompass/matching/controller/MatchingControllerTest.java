@@ -37,7 +37,7 @@ class MatchingControllerTest {
               "employeeCount": 3,
               "province": "경상북도",
               "city": "포항시",
-              "businessType": "소상공인"
+              "businessTypes": ["소상공인"]
             }
             """;
 

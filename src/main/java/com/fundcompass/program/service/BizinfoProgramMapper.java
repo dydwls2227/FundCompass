@@ -1,6 +1,7 @@
 package com.fundcompass.program.service;
 
 import com.fundcompass.program.domain.Program;
+import com.fundcompass.program.domain.ProgramSource;
 import com.fundcompass.program.infra.dto.BizinfoProgramItem;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -19,7 +20,8 @@ public class BizinfoProgramMapper {
         ApplyPeriodParser.ApplyPeriod period = ApplyPeriodParser.parse(item.reqstBeginEndDe());
 
         return Program.builder()
-                .pblancId(item.pblancId())
+                .source(ProgramSource.BIZINFO)
+                .sourceId(item.pblancId())
                 .name(truncate(item.pblancNm(), 500))
                 .detailUrl(truncate(item.pblancUrl(), 500))
                 .summaryHtml(item.bsnsSumryCn())

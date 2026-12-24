@@ -1,6 +1,7 @@
 package com.fundcompass.program.infra;
 
 import com.fundcompass.program.infra.dto.BizinfoProgramItem;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -9,6 +10,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Tag("manual")
 @SpringBootTest
 class BizinfoClientTest {
 

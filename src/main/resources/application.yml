@@ -42,8 +42,45 @@ bizinfo:
       https://www.bizinfo.go.kr/uss/rss/bizinfoApi.do
     key: ${BIZINFO_API_KEY:}
 
+# 온통청년 정책. 키가 없으면 기업마당만 갱신한다
+youth:
+  api:
+    base-url: https://www.youthcenter.go.kr/go/ythip/getPlcy
+    key: ${YOUTH_API_KEY:}
+
 
 fundcompass:
+  # 프론트엔드 오리진. 배포 시 Vercel 도메인을 콤마로 추가한다
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+
+  # 공고 자격요건 추출. 유료 키로 한도가 넉넉하면 간격을 줄인다
+  extraction:
+    call-interval-ms: ${EXTRACTION_CALL_INTERVAL_MS:6500}
+
+  # F5 설명 생성 — 공고 추출용 키(spring.ai.google.genai)와 의도적으로 분리한다.
+  # 사용자의 사업자 정보를 보내는 경로이므로 유료 키를 쓴다.
+  # 비워두면 설명 없이 판정 결과만 반환한다 (서비스는 정상 동작).
+  explanation:
+    api-key: ${GEMINI_EXPLAIN_API_KEY:}
+    model: ${GEMINI_EXPLAIN_MODEL:gemini-2.5-flash}
+    max-output-tokens: 1024
+
+  # 상담(RAG). 답변과 질문 임베딩에는 explanation.api-key 를 쓴다. 비어 있으면 상담만 꺼진다
+  chat:
+    # 조정용 질문에서 무관한 질문은 최고 0.657, 답이 있는 질문은 최저 0.705였다
+    min-similarity: ${CHAT_MIN_SIMILARITY:0.66}
+    requests-per-minute: ${CHAT_REQUESTS_PER_MINUTE:10}
+
+  # F6 니즈 랭킹 — 판정과 무관하게 적격·확인필요 공고의 순서만 정한다.
+  # 공고 임베딩(공개 문서)은 추출용 키, 니즈 문장(사용자 데이터)은 설명용 키를 쓴다.
+  # query-api-key 가 비어 있으면 랭킹 없이 마감 임박순으로 동작한다.
+  embedding:
+    model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+    dimensions: 768 # V8 마이그레이션 vector(768) 과 같아야 한다
+    document-api-key: ${GEMINI_API_KEY:}
+    query-api-key: ${GEMINI_EXPLAIN_API_KEY:}
+
   scheduler:
     program-sync:
       enabled: ${PROGRAM_SYNC_ENABLED:false} # 배포에서 환경변수로만

@@ -8,6 +8,7 @@ import kr.dogfoot.hwplib.reader.HWPReader;
 import kr.dogfoot.hwplib.tool.textextractor.TextExtractMethod;
 import kr.dogfoot.hwplib.tool.textextractor.TextExtractor;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -26,6 +27,7 @@ import java.util.zip.ZipInputStream;
  * <p>2-1에서 PDF를 검증한 것과 같은 기준을 쓴다 — 깨짐 문자 수, 한글 비율, 길이.
  * 라이브러리가 예외 없이 열리는 것과 <b>한글이 제대로 나오는 것</b>은 다른 문제다.
  */
+@Tag("manual")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class HwpExtractionProbeTest {
 

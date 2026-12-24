@@ -22,7 +22,7 @@ public class EligibilityExtractor {
      * <p>배치 서비스에 두었다가 실제로 한 번 놓쳤다(v4 라벨에 두 가지 프롬프트가 섞였다).
      * 고칠 파일과 올릴 값이 떨어져 있는 것이 원인이라 프롬프트 바로 옆으로 옮겼다.
      */
-    public static final String PROMPT_VERSION = "v5";
+    public static final String PROMPT_VERSION = "v7";
 
     private static final String SYSTEM_PROMPT = """
             너는 정부 지원사업 공고문에서 신청 자격요건을 추출하는 도구다.
@@ -57,9 +57,9 @@ public class EligibilityExtractor {
             - 지원 금액·한도 (예: "최대 480만원 지원")
             - 사업기간·협약기간·하자보증기간
             - 심사위원·멘토·평가위원의 자격
-            - 신청 제외·참여 제한 대상은 어떤 필드에도 넣지 않는다.
+            - 신청 제외·참여 제한 대상은 판정 필드(businessAge ~ businessTypes, age)에 넣지 않는다.
               "~에 해당하는 기업은 제외", "~인 경우 신청 불가" 처럼 배제를 뜻하는 문장이면
-              그 안의 업종·지역·수치를 조건으로 옮기지 말 것.
+              그 안의 업종·지역·수치를 조건으로 옮기지 말 것. (대신 otherRequirements 에 적는다)
               (예: "주된 업종이 일반유흥주점업에 해당하는 기업"은 제외 대상이므로
                industries 에 넣으면 의미가 정반대가 된다)
             - "우선 지원", "우선 선정", "우대", "가점" 대상
@@ -69,10 +69,31 @@ public class EligibilityExtractor {
             - "창업 7년 이내", "업력 3년 미만"      -> businessAge   (단위: 년)
             - "전년도 매출액 10억원 이하"           -> annualRevenue (단위: 억원)
             - "상시근로자 5인 미만", "고용 10인 미만" -> employeeCount (단위: 명)
-            - 사업장 소재지 조건                    -> regions
+            - "만 39세 이하", "19세 이상 39세 이하"  -> age           (단위: 만 나이)
+            - 사업장 소재지·신청자 거주지 조건        -> regions
             - 한국표준산업분류 등 업종 조건          -> industries
             - "중소기업", "소상공인", "예비창업자"    -> businessTypes
+            - regions 는 시군구 사업이면 시도를 붙여 "경기도 용인시"처럼 한 값으로 적는다.
+              시도와 시군구를 따로 나눠 두 값으로 적지 말 것.
+            - businessTypes 는 신청할 수 있는 유형을 빠짐없이 적는다.
+              예비창업자와 창업기업을 모두 받으면 둘 다 적는다.
+              업종이나 분야 이름(예: "광 관련 기업", "농식품 기업")은 유형이 아니라 industries 다.
+            - age 는 신청자나 대표자의 나이다. "청년"이라고만 하고 나이가 없으면 UNKNOWN 이다.
+              교육생·채용 대상 근로자의 나이는 넣지 않는다.
+              병역 기간만큼 연장된다는 문구가 이어져 있으면 evidence 에 함께 인용하고 max 는 바꾸지 않는다.
             - 조건이 긍정문("~인 기업")인지 배제문("~인 기업은 제외")인지 먼저 판단한 뒤 채운다.
+
+            [otherRequirements — 판정 필드 밖의 자격요건]
+            - 판정 필드로 표현할 수 없지만 충족하지 않으면 신청할 수 없는 요건을 적는다.
+              (예: 국세·지방세 체납이 없을 것, 휴·폐업 중이 아닐 것, 동일 사업 중복 수혜 제한,
+               특정 인증·등록 보유, 금융기관 연체 없음)
+            - 신청 제외·참여 제한 대상도 여기에 적는다. summary 는 "~은 신청할 수 없음"처럼
+              제외라는 뜻이 드러나게 쓴다.
+            - 판정 필드에 이미 담은 조건(업력·매출·고용·지역·업종·사업자유형·나이)은 다시 적지 않는다.
+            - 위 [자격요건이 아닌 것]에 해당하는 내용(우대·가점, 배점, 양식 빈칸, 지원 금액,
+              사업기간, 심사위원 자격)과 제출 서류·신청 절차는 적지 않는다.
+            - evidence 규칙은 위 [핵심 원칙] 3번과 같다. 문서 문장을 한 글자도 바꾸지 않고 인용한다.
+            - 최대 8개. 같은 뜻의 요건은 하나로 합친다. 없으면 빈 배열이다.
 
             [단위 변환]
             - 매출액은 억원 단위 실수로 변환한다. "5천만원 이하" -> max=0.5
@@ -98,7 +119,20 @@ public class EligibilityExtractor {
     }
 
     public EligibilityExtraction extract(Program program, List<ProgramDocument> documents) {
+        return extract(program, documents, List.of());
+    }
+
+    /**
+     * @param misquoted 앞선 답에서 인용이 원문과 달랐던 필드. 비어 있지 않으면 그 사실을 알리고 다시 묻는다
+     */
+    public EligibilityExtraction extract(Program program, List<ProgramDocument> documents,
+                                         List<String> misquoted) {
         String prompt = buildPrompt(program, documents);
+        if (!misquoted.isEmpty()) {
+            prompt += "\n[다시 확인] 앞선 답에서 " + String.join(", ", misquoted)
+                    + " 의 evidence 가 문서와 글자가 달랐다. 문서에 연속으로 있는 한 구간만 그대로 옮기고,"
+                    + " 옮길 문장이 없으면 UNKNOWN 으로 둔다.\n";
+        }
         log.info("자격요건 추출 요청 - programId={}, 프롬프트 {}자", program.getId(), prompt.length());
 
         return chatClient.prompt()
