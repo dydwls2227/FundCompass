@@ -1,17 +1,9 @@
 name: Deploy Backend
 
-# main 에 백엔드 코드가 바뀌면 배포한다.
-# 프론트엔드는 Vercel의 GitHub 연동이 알아서 배포하므로 여기서 다루지 않는다.
+# 아직 배포할 서버가 없어 수동으로만 실행한다.
+# 서버를 만들고 배포 방식을 정리한 뒤 자동 실행으로 되돌린다.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "build.gradle"
-      - "settings.gradle"
-      - "gradle/**"
-      - ".github/workflows/deploy-backend.yml"
-  workflow_dispatch:        # 수동 실행도 가능하게
+  workflow_dispatch:
 
 concurrency:
   group: deploy-backend
@@ -29,8 +21,7 @@ jobs:
           distribution: temurin
           cache: gradle
 
-      # 테스트는 DB와 외부 API가 필요해 CI에서 돌리지 않는다.
-      # 대부분이 수동 검증용(*ManualTest)이고 LLM 호출·쿼터를 쓴다.
+      # 테스트는 PR과 main 푸시에서 CI(ci.yml)가 돌린다
       - name: Build JAR
         run: ./gradlew bootJar -x test --no-daemon
 
