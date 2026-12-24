@@ -79,7 +79,7 @@ flowchart LR
 | 영역 | 선택 | 선택 이유 |
 |---|---|---|
 | 백엔드 | Spring Boot 4.1 · Java 21 | Virtual Thread 기반 외부 API 병렬 수집 |
-| AI | Spring AI 2.0 · Claude API | Spring 생태계 내 일관된 아키텍처 (2.0.x가 Boot 4 지원 라인) |
+| AI | Spring AI 2.0 · Gemini 2.5 Flash | Spring 생태계 내 일관된 아키텍처 (2.0.x가 Boot 4 지원 라인). 공고 1,447건 배치 추출의 단가가 프로바이더 결정 요인이었다 |
 | DB | PostgreSQL 17 + pgvector | 벡터 검색을 별도 인프라 없이 단일 DB로 해결 |
 | 프론트엔드 | Next.js | |
 | 배포 | AWS (백엔드) · Vercel (프론트엔드) | |
