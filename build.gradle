@@ -18,13 +18,27 @@ repositories {
 }
 
 tasks.named('test') {
-    useJUnitPlatform()
+    // manual 태그 = 유료 API를 부르거나 로컬 DB를 바꾸거나 실측값을 출력하는 테스트.
+    // 태그가 없으면 `./gradlew test` 한 번에 전체 공고 추출(약 3시간 37분, 유료)이 돌았다.
+    // 실행: ./gradlew test -Pmanual --tests '*EligibilityBatchManualTest.대상_확인'
+    // -Pmanual 만 주고 --tests 를 빼면 전부 돌아가므로 반드시 함께 쓴다
+    def manual = project.hasProperty('manual')
+    useJUnitPlatform {
+        if (!manual) {
+            excludeTags 'manual'
+        }
+    }
+    doFirst {
+        if (manual && filter.commandLineIncludePatterns.isEmpty()) {
+            throw new GradleException('-Pmanual 은 --tests 로 대상을 지정해야 합니다 (유료 API 호출 방지)')
+        }
+    }
     testLogging {
         showStandardStreams = true
         exceptionFormat = 'full'
     }
     // -Dbatch.size=N 을 테스트 JVM으로 전달한다. 없으면 Gradle 데몬에만 붙어 테스트에서 안 보인다
-    ['batch.size'].each { key ->
+    ['batch.size', 'program.ids', 'eval.out'].each { key ->
         if (System.getProperty(key) != null) {
             systemProperty key, System.getProperty(key)
         }

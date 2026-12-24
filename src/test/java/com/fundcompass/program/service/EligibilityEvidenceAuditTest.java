@@ -8,6 +8,7 @@ import com.fundcompass.program.repository.ProgramDocumentRepository;
 import com.fundcompass.program.repository.ProgramEligibilityRepository;
 import com.fundcompass.program.repository.ProgramRepository;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -25,6 +26,7 @@ import java.util.Map;
  * <p>판정 로직은 {@link EligibilityVerification}(프로덕션 코드)을 그대로 쓴다.
  * 테스트가 따로 구현하면 배치가 실제로 적용하는 기준과 어긋난다.
  */
+@Tag("manual")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class EligibilityEvidenceAuditTest {
 

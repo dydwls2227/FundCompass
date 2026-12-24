@@ -8,6 +8,7 @@ import com.fundcompass.program.infra.dto.EligibilityExtraction;
 import com.fundcompass.program.repository.ProgramDocumentRepository;
 import com.fundcompass.program.repository.ProgramRepository;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.converter.BeanOutputConverter;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+@Tag("manual")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class EligibilityExtractorManualTest {
 

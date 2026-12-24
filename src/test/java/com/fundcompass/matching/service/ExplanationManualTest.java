@@ -7,6 +7,7 @@ import com.fundcompass.matching.dto.ExplanationResponse;
 import com.fundcompass.matching.dto.MatchResponse;
 import com.fundcompass.matching.dto.ProgramMatch;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -14,6 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import java.time.LocalDate;
 
 /** 실제 LLM을 호출해 설명 품질을 본다. 판정 유형별로 한 건씩만 — 호출 3회 */
+@Tag("manual")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class ExplanationManualTest {
 

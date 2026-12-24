@@ -1,8 +1,8 @@
 package com.fundcompass.program.embedding;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
@@ -11,13 +11,13 @@ import org.springframework.boot.test.context.SpringBootTest;
  *
  * <pre>
  *   대상 확인(API 호출 없음):
- *     ./gradlew test --tests '*ProgramEmbeddingBatchManualTest*' -Dembedding.run=true
+ *     ./gradlew test --tests '*ProgramEmbeddingBatchManualTest.대상_확인' -Pmanual
  *   실제 임베딩(기본 전체, 건수 지정 가능):
- *     ./gradlew test --tests '*ProgramEmbeddingBatchManualTest.임베딩' -Dembedding.run=true -Dbatch.size=100
+ *     ./gradlew test --tests '*ProgramEmbeddingBatchManualTest.임베딩' -Pmanual -Dbatch.size=100
  * </pre>
  */
+@Tag("manual")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@EnabledIfSystemProperty(named = "embedding.run", matches = "true")
 class ProgramEmbeddingBatchManualTest {
 
     private static final int BATCH_SIZE = Integer.getInteger("batch.size", Integer.MAX_VALUE);

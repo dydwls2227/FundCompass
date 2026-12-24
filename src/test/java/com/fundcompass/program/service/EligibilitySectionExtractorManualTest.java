@@ -5,6 +5,7 @@ import com.fundcompass.program.domain.ProgramDocument;
 import com.fundcompass.program.infra.dto.EligibilityExtraction;
 import com.fundcompass.program.repository.ProgramDocumentRepository;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+@Tag("manual")
 @SpringBootTest
 class EligibilitySectionExtractorManualTest {
 

@@ -8,6 +8,7 @@ import com.fundcompass.program.repository.ProgramDocumentRepository;
 import com.fundcompass.program.repository.ProgramEligibilityRepository;
 import com.fundcompass.program.repository.ProgramRepository;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,6 +23,7 @@ import java.util.List;
  * <p>"표를 건너뛰며 읽은 정확한 독해"와 "글자를 바꿔 적은 각색"이 조각 길이로 갈리는지
  * <b>측정</b>하는 것이 목적이다. 임계값을 감으로 정하면 앞서 두 번 그랬듯 또 틀린다.
  */
+@Tag("manual")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class EvidenceRunLengthProbeTest {
 

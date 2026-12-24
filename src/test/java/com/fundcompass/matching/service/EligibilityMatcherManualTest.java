@@ -10,6 +10,7 @@ import com.fundcompass.program.domain.ExtractionStatus;
 import com.fundcompass.program.domain.ProgramEligibility;
 import com.fundcompass.program.repository.ProgramEligibilityRepository;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -29,6 +30,7 @@ import java.util.Map;
  *   <li>정규화 실패({@code NOT_NORMALIZABLE})가 얼마나 되는가 — 개선 여지의 크기</li>
  * </ul>
  */
+@Tag("manual")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 class EligibilityMatcherManualTest {
 
