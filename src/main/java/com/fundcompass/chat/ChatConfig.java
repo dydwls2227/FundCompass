@@ -3,6 +3,7 @@ package com.fundcompass.chat;
 import com.fundcompass.matching.config.ExplanationProperties;
 import com.google.genai.Client;
 import com.google.genai.types.HttpOptions;
+import com.google.genai.types.HttpRetryOptions;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.google.genai.GoogleGenAiChatModel;
 import org.springframework.ai.google.genai.GoogleGenAiChatOptions;
@@ -20,7 +21,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @EnableConfigurationProperties(ChatProperties.class)
 public class ChatConfig implements WebMvcConfigurer {
 
-    private static final int TIMEOUT_MS = 20_000;
+    /** 보통 2~5초면 답이 온다. 넘으면 끊고 한 번만 다시 묻는다({@link AnswerGenerator}) */
+    private static final int TIMEOUT_MS = 12_000;
 
     private final ChatRateLimiter rateLimiter;
 
@@ -41,7 +43,9 @@ public class ChatConfig implements WebMvcConfigurer {
         Client client = Client.builder()
                 .apiKey(properties.apiKey())
                 .vertexAI(false)          // 명시하지 않으면 GCP 과금 경로로 넘어갈 수 있다
-                .httpOptions(HttpOptions.builder().timeout(TIMEOUT_MS).build())
+                .httpOptions(HttpOptions.builder().timeout(TIMEOUT_MS)
+                        // SDK가 속으로 여러 번 재시도하면 사용자는 40초 가까이 기다리게 된다
+                        .retryOptions(HttpRetryOptions.builder().attempts(1).build()).build())
                 .build();
         return ChatClient.builder(GoogleGenAiChatModel.builder()
                 .genAiClient(client)

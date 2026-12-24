@@ -16,7 +16,7 @@ public class EmbeddingConfig {
     @Bean
     public GeminiEmbeddingClient documentEmbeddingClient(EmbeddingProperties properties) {
         GeminiEmbeddingClient client = new GeminiEmbeddingClient(
-                properties.documentApiKey(), properties.model(), properties.dimensions());
+                properties.documentApiKey(), properties.model(), properties.dimensions(), 60_000);
         log.info("공고 임베딩 {} - model={}", client.enabled() ? "활성" : "비활성", properties.model());
         return client;
     }
@@ -24,7 +24,7 @@ public class EmbeddingConfig {
     @Bean
     public GeminiEmbeddingClient queryEmbeddingClient(EmbeddingProperties properties) {
         GeminiEmbeddingClient client = new GeminiEmbeddingClient(
-                properties.queryApiKey(), properties.model(), properties.dimensions());
+                properties.queryApiKey(), properties.model(), properties.dimensions(), 5_000);
         log.info("니즈 랭킹 {}", client.enabled() ? "활성" : "비활성 - 기존 정렬 사용");
         return client;
     }

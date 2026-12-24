@@ -2,6 +2,8 @@ package com.fundcompass.chat;
 
 import com.fundcompass.chat.ChatRequest.Message;
 import com.fundcompass.chat.ChatRequest.Role;
+import com.fundcompass.program.embedding.GeminiEmbeddingClient;
+import com.google.genai.errors.ApiException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,10 +63,30 @@ public class AnswerGenerator {
         try {
             return call(prompt);
         } catch (RuntimeException e) {
+            if (GeminiEmbeddingClient.isQuota(e)) {
+                throw e;                          // 한도에 걸렸으면 바로 다시 물어도 같은 답이다
+            }
             // 응답 JSON이 중간에 끊기는 일이 있다. 같은 요청을 한 번 더 보내면 대부분 온전하다
-            log.info("상담 답변 재요청: {}", e.getClass().getSimpleName());
+            log.info("상담 답변 재요청: {}", cause(e));
             return call(prompt);
         }
+    }
+
+    /**
+     * 실제 원인을 짧게. "Failed to generate content"만으로는 한도인지 시간 초과인지 알 수 없다.
+     * 응답을 읽다 난 오류의 메시지에는 답변 일부가 들어 있을 수 있어 종류만 남긴다.
+     */
+    static String cause(Throwable e) {
+        Throwable root = e;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        String type = root.getClass().getSimpleName();
+        if (!(root instanceof ApiException) && !(root instanceof java.io.IOException)) {
+            return type;
+        }
+        String message = String.valueOf(root.getMessage()).replaceAll("\\s+", " ");
+        return type + " " + message.substring(0, Math.min(message.length(), 300));
     }
 
     private Generated call(String prompt) {

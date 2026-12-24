@@ -49,6 +49,9 @@ public class ChatService {
     /** 공고문이 아니라 우리 판정 결과를 가리키는 자료 번호 */
     static final long VERDICT_SOURCE = 0;
     private static final int EXCERPT = 200;
+    /** 특정 공고를 찾던 사람이 "없는 사업"으로 오해하지 않게, 뺀 공고가 있다는 것을 알린다 */
+    private static final String NOT_FOUND = "신청을 검토할 수 있는 공고에서는 답을 찾지 못했어요. "
+            + "신청 불가로 판정된 공고는 찾는 범위에서 빠져 있으니, 찾는 공고가 있다면 '신청 불가' 목록에서 이유를 확인해 주세요.";
 
     private final MatchingService matchingService;
     private final ChunkSearcher searcher;
@@ -82,10 +85,9 @@ public class ChatService {
         List<Hit> relevant = hits.stream().filter(h -> h.similarity() >= properties.minSimilarity()).toList();
         if (relevant.isEmpty()) {
             return done(started, candidates.size(), top, 0, ChatResponse.notice(ChatStatus.NO_EVIDENCE,
-                    "신청을 검토할 수 있는 공고에서 질문과 관련된 내용을 찾지 못했어요. 다른 말로 물어보시거나 목록에서 직접 확인해 주세요.",
-                    matched.asOf()));
+                    NOT_FOUND, matched.asOf()));
         }
-        return answer(started, request, candidates, relevant, List.of(), top, matched.asOf());
+        return answer(started, request, candidates, relevant, List.of(), top, NOT_FOUND, matched.asOf());
     }
 
     /**
@@ -111,11 +113,13 @@ public class ChatService {
         Source verdict = new Source(VERDICT_SOURCE, match.name(), label(match.verdict()), "자격 판정 결과",
                 explanationService.buildPrompt(match));
         Double top = hits.isEmpty() ? null : hits.getFirst().similarity();
-        return Optional.of(answer(started, request, Map.of(programId, match), hits, List.of(verdict), top, today));
+        return Optional.of(answer(started, request, Map.of(programId, match), hits, List.of(verdict), top,
+                "공고문에서 이 질문의 답을 찾지 못했어요. 공고 원문이나 문의처에서 확인해 주세요.", today));
     }
 
     private ChatResponse answer(long started, ChatRequest request, Map<Long, ProgramMatch> matches,
-                                List<Hit> hits, List<Source> extra, Double top, LocalDate asOf) {
+                                List<Hit> hits, List<Source> extra, Double top, String notFound,
+                                LocalDate asOf) {
         List<Source> sources = new ArrayList<>(extra);
         hits.forEach(h -> sources.add(new Source(h.id(), matches.get(h.programId()).name(),
                 label(matches.get(h.programId()).verdict()), h.heading(), h.content())));
@@ -124,13 +128,13 @@ public class ChatService {
         try {
             generated = generator.generate(request.question(), request.historyOrEmpty(), sources);
         } catch (RuntimeException e) {
-            log.warn("상담 답변 생성 실패: {}", e.getMessage());
+            log.warn("상담 답변 생성 실패: {}", AnswerGenerator.cause(e));
             return done(started, matches.size(), top, 0, sourceOnly(matches, hits, asOf));
         }
         var draft = generated.draft();
         if (!Boolean.TRUE.equals(draft.answerable())) {
             return done(started, matches.size(), top, generated.tokens(), ChatResponse.notice(
-                    ChatStatus.NO_EVIDENCE, "공고문에서 이 질문의 답을 찾지 못했어요. 공고 원문이나 문의처에서 확인해 주세요.", asOf));
+                    ChatStatus.NO_EVIDENCE, notFound, asOf));
         }
         List<Citation> citations = verify(draft.citations(), sources, hits, matches);
         if (citations.isEmpty() || draft.answer() == null || draft.answer().isBlank()) {

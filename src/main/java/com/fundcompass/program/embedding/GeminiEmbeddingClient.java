@@ -4,6 +4,7 @@ import com.google.genai.Client;
 import com.google.genai.types.ContentEmbedding;
 import com.google.genai.types.EmbedContentConfig;
 import com.google.genai.types.EmbedContentResponse;
+import com.google.genai.types.HttpOptions;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,13 +27,15 @@ public class GeminiEmbeddingClient {
     private final String model;
     private final int dimensions;
 
-    public GeminiEmbeddingClient(String apiKey, String model, int dimensions) {
+    /** @param timeoutMs 응답을 기다릴 시간. 사용자가 기다리는 질문 쪽은 짧게 둔다 */
+    public GeminiEmbeddingClient(String apiKey, String model, int dimensions, int timeoutMs) {
         this.model = model;
         this.dimensions = dimensions;
         this.client = (apiKey == null || apiKey.isBlank()) ? null
                 : Client.builder()
                         .apiKey(apiKey)
                         .vertexAI(false)          // 명시하지 않으면 GCP 과금 경로로 넘어갈 수 있다
+                        .httpOptions(HttpOptions.builder().timeout(timeoutMs).build())
                         .build();
     }
 

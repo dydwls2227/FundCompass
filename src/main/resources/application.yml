@@ -68,7 +68,8 @@ fundcompass:
 
   # 상담(RAG). 답변과 질문 임베딩에는 explanation.api-key 를 쓴다. 비어 있으면 상담만 꺼진다
   chat:
-    min-similarity: ${CHAT_MIN_SIMILARITY:0.55}
+    # 조정용 질문에서 무관한 질문은 최고 0.657, 답이 있는 질문은 최저 0.705였다
+    min-similarity: ${CHAT_MIN_SIMILARITY:0.66}
     requests-per-minute: ${CHAT_REQUESTS_PER_MINUTE:10}
 
   # F6 니즈 랭킹 — 판정과 무관하게 적격·확인필요 공고의 순서만 정한다.
