@@ -5,6 +5,7 @@ import com.google.genai.types.ContentEmbedding;
 import com.google.genai.types.EmbedContentConfig;
 import com.google.genai.types.EmbedContentResponse;
 import com.google.genai.types.HttpOptions;
+import com.google.genai.types.HttpRetryOptions;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +36,8 @@ public class GeminiEmbeddingClient {
                 : Client.builder()
                         .apiKey(apiKey)
                         .vertexAI(false)          // 명시하지 않으면 GCP 과금 경로로 넘어갈 수 있다
-                        .httpOptions(HttpOptions.builder().timeout(timeoutMs).build())
+                        .httpOptions(HttpOptions.builder().timeout(timeoutMs)
+                                .retryOptions(HttpRetryOptions.builder().attempts(2).build()).build())
                         .build();
     }
 
