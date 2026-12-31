@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="790" viewBox="0 0 880 790"><defs>
+<style>text{font-family:'PFT', Pretendard, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif}.a{font-size:12.5px;font-weight:700;fill:#059669;letter-spacing:1.6px}.b{font-size:21px;font-weight:700;fill:#0F172A}.tn{font-size:15px;font-weight:700}.td{font-size:11.5px;font-weight:500}.k{font-size:10px;font-weight:800;fill:#059669}.uk{font-size:10px;font-weight:800;fill:#D97706}.cn{font-size:12.5px;font-weight:500;fill:#0F172A}.b7{font-weight:700}.ct{font-size:11px;font-weight:500;fill:#64748B;text-anchor:end}.o{font-size:12px;font-weight:500;fill:#475569}.ln{fill:none;stroke:#059669;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}.ci{fill:#F8FAFC;stroke:#059669;stroke-width:1.6}</style>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+<circle cx="2" cy="2" r="1.1" fill="#E2E8F0"/>
+</pattern>
+<filter id="sh" x="-10%" y="-10%" width="120%" height="140%">
+<feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.07"/>
+</filter></defs>
+<rect x="0.75" y="0.75" width="878.5" height="788.5" rx="22" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/><rect x="0.75" y="0.75" width="878.5" height="788.5" rx="22" fill="url(#dots)"/>
+<text x="36" y="46" class="a">ERD</text><text x="36" y="77" class="b">공고 하나에 문서·조건·벡터를 연결한 구조</text>
+<rect x="36" y="110" width="240" height="218" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M36.75,156 V124 Q36.75,110.75 50,110.75 H262 Q275.25,110.75 275.25,124 V156 Z" fill="#ECFDF5"/>
+<text x="50" y="130" class="tn" fill="#065F46">program_document</text><text x="50" y="147" class="td" fill="#475569">첨부 문서와 추출한 본문</text>
+<text x="50" y="179" class="k">PK</text>
+<text x="86" y="179" class="cn b7">id</text><text x="264" y="179" class="ct">bigint</text>
+<text x="50" y="201" class="k">FK</text>
+<text x="86" y="201" class="cn b7">program_id</text><text x="264" y="201" class="ct">bigint</text>
+<text x="86" y="223" class="cn">file_name</text><text x="264" y="223" class="ct">varchar(500)</text>
+<text x="50" y="245" class="uk">UK</text>
+<text x="86" y="245" class="cn b7">file_url</text><text x="264" y="245" class="ct">varchar(500)</text>
+<text x="86" y="267" class="cn">file_type</text><text x="264" y="267" class="ct">varchar(20)</text>
+<text x="86" y="289" class="cn">status</text><text x="264" y="289" class="ct">varchar(20)</text>
+<text x="86" y="311" class="cn">extracted_text</text><text x="264" y="311" class="ct">text</text>
+<rect x="36" y="392" width="240" height="240" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M36.75,438 V406 Q36.75,392.75 50,392.75 H262 Q275.25,392.75 275.25,406 V438 Z" fill="#ECFDF5"/>
+<text x="50" y="412" class="tn" fill="#065F46">program_chunk</text><text x="50" y="429" class="td" fill="#475569">상담에서 검색하는 문단</text>
+<text x="50" y="461" class="k">PK</text>
+<text x="86" y="461" class="cn b7">id</text><text x="264" y="461" class="ct">bigint</text>
+<text x="50" y="483" class="k">FK</text>
+<text x="86" y="483" class="cn b7">program_id</text><text x="264" y="483" class="ct">bigint</text>
+<text x="50" y="505" class="k">FK</text>
+<text x="86" y="505" class="cn b7">document_id</text><text x="264" y="505" class="ct">bigint</text>
+<text x="86" y="527" class="cn">seq</text><text x="264" y="527" class="ct">integer</text>
+<text x="86" y="549" class="cn">heading</text><text x="264" y="549" class="ct">varchar(200)</text>
+<text x="86" y="571" class="cn">content</text><text x="264" y="571" class="ct">text</text>
+<text x="86" y="593" class="cn">embedding</text><text x="264" y="593" class="ct">vector(768)</text>
+<text x="50" y="615" class="uk">UK</text>
+<text x="86" y="615" class="cn b7">content_hash</text><text x="264" y="615" class="ct">char(64)</text>
+<rect x="320" y="200" width="240" height="350" rx="14" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M320.75,246 V214 Q320.75,200.75 334,200.75 H546 Q559.25,200.75 559.25,214 V246 Z" fill="#059669"/>
+<text x="334" y="220" class="tn" fill="#FFFFFF">program</text><text x="334" y="237" class="td" fill="#D1FAE5">지원사업 공고</text>
+<text x="334" y="269" class="k">PK</text>
+<text x="370" y="269" class="cn b7">id</text><text x="548" y="269" class="ct">bigint</text>
+<text x="334" y="291" class="uk">UK</text>
+<text x="370" y="291" class="cn b7">source</text><text x="548" y="291" class="ct">varchar(20)</text>
+<text x="334" y="313" class="uk">UK</text>
+<text x="370" y="313" class="cn b7">source_id</text><text x="548" y="313" class="ct">varchar(50)</text>
+<text x="370" y="335" class="cn">name</text><text x="548" y="335" class="ct">varchar(500)</text>
+<text x="370" y="357" class="cn">summary_html</text><text x="548" y="357" class="ct">text</text>
+<text x="370" y="379" class="cn">target_name</text><text x="548" y="379" class="ct">varchar(500)</text>
+<text x="370" y="401" class="cn">deadline_type</text><text x="548" y="401" class="ct">varchar(20)</text>
+<text x="370" y="423" class="cn">apply_start_date</text><text x="548" y="423" class="ct">date</text>
+<text x="370" y="445" class="cn">apply_end_date</text><text x="548" y="445" class="ct">date</text>
+<text x="370" y="467" class="cn">detail_url</text><text x="548" y="467" class="ct">varchar(500)</text>
+<text x="370" y="489" class="cn">content_hash</text><text x="548" y="489" class="ct">char(64)</text>
+<text x="370" y="511" class="cn">last_seen_at</text><text x="548" y="511" class="ct">timestamp</text>
+<text x="370" y="533" class="cn">withdrawn_at</text><text x="548" y="533" class="ct">timestamp</text>
+<rect x="604" y="110" width="240" height="130" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M604.75,156 V124 Q604.75,110.75 618,110.75 H830 Q843.25,110.75 843.25,124 V156 Z" fill="#ECFDF5"/>
+<text x="618" y="130" class="tn" fill="#065F46">source_record</text><text x="618" y="147" class="td" fill="#475569">출처 API의 원본 응답</text>
+<text x="618" y="179" class="k">PK·FK</text>
+<text x="654" y="179" class="cn b7">program_id</text><text x="832" y="179" class="ct">bigint</text>
+<text x="654" y="201" class="cn">payload</text><text x="832" y="201" class="ct">jsonb</text>
+<text x="654" y="223" class="cn">fetched_at</text><text x="832" y="223" class="ct">timestamp</text>
+<rect x="604" y="270" width="240" height="218" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M604.75,316 V284 Q604.75,270.75 618,270.75 H830 Q843.25,270.75 843.25,284 V316 Z" fill="#ECFDF5"/>
+<text x="618" y="290" class="tn" fill="#065F46">program_eligibility</text><text x="618" y="307" class="td" fill="#475569">LLM·API로 만든 자격 조건</text>
+<text x="618" y="339" class="k">PK</text>
+<text x="654" y="339" class="cn b7">id</text><text x="832" y="339" class="ct">bigint</text>
+<text x="618" y="361" class="k">FK</text>
+<text x="654" y="361" class="cn b7">program_id</text><text x="832" y="361" class="ct">bigint</text>
+<text x="654" y="383" class="cn">extraction</text><text x="832" y="383" class="ct">jsonb</text>
+<text x="654" y="405" class="cn">status</text><text x="832" y="405" class="ct">varchar(20)</text>
+<text x="654" y="427" class="cn">method</text><text x="832" y="427" class="ct">varchar(20)</text>
+<text x="654" y="449" class="cn">unverified_fields</text><text x="832" y="449" class="ct">varchar(200)</text>
+<text x="654" y="471" class="cn">prompt_version</text><text x="832" y="471" class="ct">varchar(20)</text>
+<rect x="604" y="518" width="240" height="152" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#sh)"/>
+<path d="M604.75,564 V532 Q604.75,518.75 618,518.75 H830 Q843.25,518.75 843.25,532 V564 Z" fill="#ECFDF5"/>
+<text x="618" y="538" class="tn" fill="#065F46">program_embedding</text><text x="618" y="555" class="td" fill="#475569">공고 단위 벡터</text>
+<text x="618" y="587" class="k">PK·FK</text>
+<text x="654" y="587" class="cn b7">program_id</text><text x="832" y="587" class="ct">bigint</text>
+<text x="654" y="609" class="cn">embedding</text><text x="832" y="609" class="ct">vector(768)</text>
+<text x="654" y="631" class="cn">model_id</text><text x="832" y="631" class="ct">varchar(50)</text>
+<text x="654" y="653" class="cn">content_hash</text><text x="832" y="653" class="ct">char(64)</text>
+<path d="M276,197 H298.0 V265 H320" class="ln"/>
+<path d="M276,191 L286,197 L276,203" class="ln"/>
+<circle cx="290" cy="197" r="4" class="ci"/>
+<path d="M313,259 V271 M308,259 V271" class="ln"/>
+<path d="M276,479 H298.0 V465 H320" class="ln"/>
+<path d="M276,473 L286,479 L276,485" class="ln"/>
+<circle cx="290" cy="479" r="4" class="ci"/>
+<path d="M313,459 V471 M308,459 V471" class="ln"/>
+<path d="M604,175 H582.0 V265 H560" class="ln"/>
+<path d="M597,169 V181" class="ln"/>
+<circle cx="590" cy="175" r="4" class="ci"/>
+<path d="M567,259 V271 M572,259 V271" class="ln"/>
+<path d="M604,357 H582.0 V345 H560" class="ln"/>
+<path d="M597,351 V363" class="ln"/>
+<circle cx="590" cy="357" r="4" class="ci"/>
+<path d="M567,339 V351 M572,339 V351" class="ln"/>
+<path d="M604,583 H582.0 V465 H560" class="ln"/>
+<path d="M597,577 V589" class="ln"/>
+<circle cx="590" cy="583" r="4" class="ci"/>
+<path d="M567,459 V471 M572,459 V471" class="ln"/>
+<path d="M156,328 V392" class="ln"/>
+<path d="M150,335 H162" class="ln"/>
+<circle cx="156" cy="342" r="4" class="ci"/>
+<path d="M150,392 L156,382 L162,392" class="ln"/>
+<circle cx="156" cy="378" r="4" class="ci"/>
+<path d="M36,732 H74" class="ln"/>
+<path d="M43,726 V738 M48,726 V738" class="ln"/>
+<text x="82" y="736" class="o">1개</text>
+<path d="M130,732 H168" class="ln"/>
+<path d="M137,726 V738" class="ln"/>
+<circle cx="144" cy="732" r="4" class="ci"/>
+<text x="176" y="736" class="o">0 또는 1개</text>
+<path d="M260,732 H298" class="ln"/>
+<path d="M260,726 L270,732 L260,738" class="ln"/>
+<circle cx="274" cy="732" r="4" class="ci"/>
+<text x="306" y="736" class="o">0개 이상</text>
+<text x="844" y="736" class="o" text-anchor="end">PK 기본 키 · FK 외래 키 · UK 고유 키(여러 컬럼 묶음 포함)</text>
+<text x="36" y="762" class="o">* 주요 컬럼만 표시 · 공고를 삭제하면 연결된 데이터도 함께 삭제(ON DELETE CASCADE)</text></svg>
